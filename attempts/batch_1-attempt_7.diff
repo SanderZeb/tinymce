@@ -1,0 +1,1318 @@
+diff --git a/modules/alloy/src/main/ts/ephox/alloy/menu/build/ItemType.ts b/modules/alloy/src/main/ts/ephox/alloy/menu/build/ItemType.ts
+new file mode 100644
+index 0000000..fd009ea
+--- /dev/null
++++ b/modules/alloy/src/main/ts/ephox/alloy/menu/build/ItemType.ts
+@@ -0,0 +1,111 @@
++import { FieldProcessor, FieldSchema } from '@ephox/boulder';
++import { Obj, Type } from '@ephox/katamari';
++
++import * as AddEventsBehaviour from '../../api/behaviour/AddEventsBehaviour';
++import { Focusing } from '../../api/behaviour/Focusing';
++import { Keying } from '../../api/behaviour/Keying';
++import { Representing } from '../../api/behaviour/Representing';
++import { Toggling } from '../../api/behaviour/Toggling';
++import { SketchBehaviours } from '../../api/component/SketchBehaviours';
++import { AlloySpec } from '../../api/component/SpecTypes';
++import * as AlloyEvents from '../../api/events/AlloyEvents';
++import * as NativeEvents from '../../api/events/NativeEvents';
++import * as SystemEvents from '../../api/events/SystemEvents';
++import { TogglingConfigSpec } from '../../behaviour/toggling/TogglingTypes';
++import * as Fields from '../../data/Fields';
++import * as ButtonBase from '../../ui/common/ButtonBase';
++import { ItemTogglingConfigSpec, NormalItemDetail } from '../../ui/types/ItemTypes';
++import * as ItemEvents from '../util/ItemEvents';
++
++type ItemRole = 'menuitem' | 'menuitemcheckbox' | 'menuitemradio';
++
++const getItemRole = (detail: NormalItemDetail): ItemRole =>
++  detail.toggling
++    .map((toggling) => toggling.exclusive ? 'menuitemradio' : 'menuitemcheckbox')
++    .getOr('menuitem');
++
++const getTogglingSpec = (tConfig: Partial<ItemTogglingConfigSpec>): TogglingConfigSpec => ({
++  aria: {
++    mode: 'checked'
++  },
++  // Filter out the additional properties that are not in Toggling Behaviour's configuration (e.g. exclusive)
++  ...Obj.filter(tConfig, (_value, name) => name !== 'exclusive'),
++  onToggled: (component, state) => {
++    if (Type.isFunction(tConfig.onToggled)) {
++      tConfig.onToggled(component, state);
++    }
++    ItemEvents.onToggled(component, state);
++  }
++});
++
++const builder = (detail: NormalItemDetail): AlloySpec => ({
++  dom: detail.dom,
++  domModification: {
++    // INVESTIGATE: If more efficient, destructure attributes out
++    ...detail.domModification,
++    attributes: {
++      'role': getItemRole(detail),
++      ...detail.domModification.attributes,
++      'aria-haspopup': detail.hasSubmenu,
++      ...(detail.hasSubmenu ? { 'aria-expanded': false } : {})
++    }
++  },
++
++  behaviours: SketchBehaviours.augment(
++    detail.itemBehaviours,
++    [
++      // Investigate, is the Toggling.revoke still necessary here?
++      detail.toggling.fold(Toggling.revoke, (tConfig) => Toggling.config(getTogglingSpec(tConfig))),
++      Focusing.config({
++        ignore: detail.ignoreFocus,
++        // Rationale: because nothing is focusable, when you click
++        // on the items to choose them, the focus jumps to the first
++        // focusable outer container ... often the body. If we prevent
++        // mouseDown ... that doesn't happen. But only tested on Chrome/FF.
++        stopMousedown: detail.ignoreFocus,
++        onFocus: (component) => {
++          ItemEvents.onFocus(component);
++        }
++      }),
++      Keying.config({
++        mode: 'execution'
++      }),
++      Representing.config({
++        store: {
++          mode: 'memory',
++          initialValue: detail.data
++        }
++      }),
++
++      AddEventsBehaviour.config('item-type-events', [
++        // Treat clicks the same as a button
++        ...ButtonBase.pointerEvents(),
++
++        AlloyEvents.run(NativeEvents.mouseover(), ItemEvents.onHover),
++
++        AlloyEvents.run(SystemEvents.focusItem(), Focusing.focus)
++      ])
++    ]
++  ),
++  components: detail.components,
++  eventOrder: detail.eventOrder
++});
++
++const schema: FieldProcessor[] = [
++  FieldSchema.required('data'),
++  FieldSchema.required('components'),
++  FieldSchema.required('dom'),
++  FieldSchema.defaulted('hasSubmenu', false),
++
++  FieldSchema.option('toggling'),
++
++  // Maybe this needs to have fewer behaviours
++  SketchBehaviours.field('itemBehaviours', [ Toggling, Focusing, Keying, Representing ]),
++
++  FieldSchema.defaulted('ignoreFocus', false),
++  FieldSchema.defaulted('domModification', { }),
++  Fields.output('builder', builder),
++  FieldSchema.defaulted('eventOrder', { })
++];
++
++export default schema;
+diff --git a/modules/alloy/src/main/ts/ephox/alloy/menu/build/SeparatorType.ts b/modules/alloy/src/main/ts/ephox/alloy/menu/build/SeparatorType.ts
+new file mode 100644
+index 0000000..6258a2f
+--- /dev/null
++++ b/modules/alloy/src/main/ts/ephox/alloy/menu/build/SeparatorType.ts
+@@ -0,0 +1,22 @@
++import { FieldSchema } from '@ephox/boulder';
++
++import * as AlloyEvents from '../../api/events/AlloyEvents';
++import * as SystemEvents from '../../api/events/SystemEvents';
++import * as Fields from '../../data/Fields';
++import { SeparatorItemDetail } from '../../ui/types/ItemTypes';
++
++const builder = (detail: SeparatorItemDetail) => ({
++  dom: detail.dom,
++  components: detail.components,
++  events: AlloyEvents.derive([
++    AlloyEvents.stopper(SystemEvents.focusItem())
++  ])
++});
++
++const schema = [
++  FieldSchema.required('dom'),
++  FieldSchema.required('components'),
++  Fields.output('builder', builder)
++];
++
++export default schema;
+diff --git a/modules/alloy/src/main/ts/ephox/alloy/menu/build/WidgetParts.ts b/modules/alloy/src/main/ts/ephox/alloy/menu/build/WidgetParts.ts
+new file mode 100644
+index 0000000..d911bbd
+--- /dev/null
++++ b/modules/alloy/src/main/ts/ephox/alloy/menu/build/WidgetParts.ts
+@@ -0,0 +1,34 @@
++import { Fun } from '@ephox/katamari';
++
++import * as Behaviour from '../../api/behaviour/Behaviour';
++import { Representing } from '../../api/behaviour/Representing';
++import * as PartType from '../../parts/PartType';
++import { WidgetItemDetail } from '../../ui/types/ItemTypes';
++
++const owner = Fun.constant('item-widget');
++
++const parts: () => PartType.PartTypeAdt[] = Fun.constant([
++  PartType.required({
++    name: 'widget',
++    overrides: (detail: WidgetItemDetail) => {
++      return {
++        behaviours: Behaviour.derive([
++          Representing.config({
++            store: {
++              mode: 'manual',
++              getValue: (_component) => {
++                return detail.data;
++              },
++              setValue: Fun.noop
++            }
++          })
++        ])
++      };
++    }
++  })
++]);
++
++export {
++  owner,
++  parts
++};
+diff --git a/modules/alloy/src/main/ts/ephox/alloy/menu/build/WidgetType.ts b/modules/alloy/src/main/ts/ephox/alloy/menu/build/WidgetType.ts
+new file mode 100644
+index 0000000..5e1ff34
+--- /dev/null
++++ b/modules/alloy/src/main/ts/ephox/alloy/menu/build/WidgetType.ts
+@@ -0,0 +1,121 @@
++import { FieldSchema } from '@ephox/boulder';
++import { Optional } from '@ephox/katamari';
++
++import * as EditableFields from '../../alien/EditableFields';
++import * as Behaviour from '../../api/behaviour/Behaviour';
++import { Focusing } from '../../api/behaviour/Focusing';
++import { Keying } from '../../api/behaviour/Keying';
++import { Representing } from '../../api/behaviour/Representing';
++import { AlloyComponent } from '../../api/component/ComponentApi';
++import { SketchBehaviours } from '../../api/component/SketchBehaviours';
++import * as AlloyEvents from '../../api/events/AlloyEvents';
++import * as NativeEvents from '../../api/events/NativeEvents';
++import * as SystemEvents from '../../api/events/SystemEvents';
++import * as Fields from '../../data/Fields';
++import { NativeSimulatedEvent } from '../../events/SimulatedEvent';
++import * as AlloyParts from '../../parts/AlloyParts';
++import { WidgetItemDetail } from '../../ui/types/ItemTypes';
++import * as ItemEvents from '../util/ItemEvents';
++import * as WidgetParts from './WidgetParts';
++
++const builder = (detail: WidgetItemDetail) => {
++  const subs = AlloyParts.substitutes(WidgetParts.owner(), detail, WidgetParts.parts());
++  const components = AlloyParts.components(WidgetParts.owner(), detail, subs.internals());
++
++  const focusWidget = (component: AlloyComponent) => AlloyParts.getPart(component, detail, 'widget').map((widget) => {
++    Keying.focusIn(widget);
++    return widget;
++  });
++
++  const onHorizontalArrow = (component: AlloyComponent, simulatedEvent: NativeSimulatedEvent<KeyboardEvent>): Optional<boolean> =>
++    EditableFields.inside(simulatedEvent.event.target) ? Optional.none<boolean>() : (() => {
++      if (detail.autofocus) {
++        simulatedEvent.setSource(component.element);
++        return Optional.none<boolean>();
++      } else {
++        return Optional.none<boolean>();
++      }
++    })();
++
++  return {
++    dom: detail.dom,
++    components,
++    domModification: detail.domModification,
++    events: AlloyEvents.derive([
++      AlloyEvents.runOnExecute((component, simulatedEvent) => {
++        focusWidget(component).each((_widget) => {
++          simulatedEvent.stop();
++        });
++      }),
++
++      AlloyEvents.run(NativeEvents.mouseover(), ItemEvents.onHover),
++
++      AlloyEvents.run(SystemEvents.focusItem(), (component, _simulatedEvent) => {
++        if (detail.autofocus) {
++          focusWidget(component);
++        } else {
++          Focusing.focus(component);
++        }
++      })
++    ]),
++    behaviours: SketchBehaviours.augment(
++      detail.widgetBehaviours,
++      [
++        Representing.config({
++          store: {
++            mode: 'memory',
++            initialValue: detail.data
++          }
++        }),
++        Focusing.config({
++          ignore: detail.ignoreFocus,
++          // What about stopMousedown from ItemType?
++          onFocus: (component) => {
++            ItemEvents.onFocus(component);
++          }
++        }),
++        Keying.config({
++          mode: 'special',
++          // This is required as long as Highlighting tries to focus the first thing (after focusItem fires)
++          focusIn: detail.autofocus ? (component) => {
++            focusWidget(component);
++          } : Behaviour.revoke(),
++          onLeft: onHorizontalArrow,
++          onRight: onHorizontalArrow,
++          onEscape: (component, simulatedEvent) => {
++            // If the outer list item didn't have focus,
++            // then focus it (i.e. escape the inner widget). Only do if not autofocusing
++            // Autofocusing should treat the widget like it is the only item, so it should
++            // let its outer menu handle escape
++            if (!Focusing.isFocused(component) && !detail.autofocus) {
++              Focusing.focus(component);
++              return Optional.some<boolean>(true);
++            } else if (detail.autofocus) {
++              simulatedEvent.setSource(component.element);
++              return Optional.none<boolean>();
++            } else {
++              return Optional.none<boolean>();
++            }
++          }
++        })
++      ]
++    )
++  };
++};
++
++const schema = [
++  FieldSchema.required('uid'),
++  FieldSchema.required('data'),
++  FieldSchema.required('components'),
++  FieldSchema.required('dom'),
++  FieldSchema.defaulted('autofocus', false),
++  FieldSchema.defaulted('ignoreFocus', false),
++
++  SketchBehaviours.field('widgetBehaviours', [ Representing, Focusing, Keying ]),
++  FieldSchema.defaulted('domModification', { }),
++  // We don't have the uid at this point
++  AlloyParts.defaultUidsSchema(WidgetParts.parts()),
++  Fields.output('builder', builder)
++];
++
++export default schema;
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts b/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts
+index 9f32bc9..1d8335d 100644
+--- a/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts
+@@ -1,7 +1,7 @@
+-import { Behaviour, Button as AlloyButton, Tabstopping, GuiFactory, SimpleSpec, Toggling, Replacing, Keying } from '@ephox/alloy';
++import { Behaviour, Button as AlloyButton, Tabstopping, GuiFactory, SimpleSpec, Toggling, Replacing, Keying, AlloyComponent } from '@ephox/alloy';
+ import { Dialog } from '@ephox/bridge';
+-import { Fun, Optional } from '@ephox/katamari';
+-import { SelectorFind } from '@ephox/sugar';
++import { Arr, Fun, Optional } from '@ephox/katamari';
++import { SelectorFind, SelectorFilter, Class, Focus } from '@ephox/sugar';
+ 
+ import { UiFactoryBackstage } from '../../backstage/Backstage';
+ import { renderMenuButton } from '../button/MenuButton';
+@@ -10,6 +10,126 @@ import * as Icons from '../icons/Icons';
+ type TreeSpec = Omit<Dialog.Tree, 'type'>;
+ type OnLeafAction = (id: string) => void;
+ 
++const visibleItemSelector = '.tox-tree--leaf__label--visible, .tox-tree--directory__label--visible';
++
++// Helper to get visible items for navigation
++const getVisibleItems = (treeComp: AlloyComponent): HTMLElement[] => {
++  const items = SelectorFilter.descendants<HTMLElement>(treeComp.element, visibleItemSelector);
++  return Arr.map(items, (item) => item.dom);
++};
++
++// Helper to get currently focused item index in the visible items list
++const getFocusedIndex = (items: HTMLElement[]): Optional<number> =>
++  Focus.active<HTMLElement>().bind((focused) => {
++    const focusedDom = focused.dom;
++    return Arr.findIndex(items, (item) => item === focusedDom);
++  });
++
++// Move focus to the previous visible item
++const moveFocusUp = (treeComp: AlloyComponent): Optional<boolean> => {
++  const items = getVisibleItems(treeComp);
++  return getFocusedIndex(items).bind((currentIndex) => {
++    if (currentIndex > 0) {
++      items[currentIndex - 1].focus();
++      return Optional.some(true);
++    }
++    return Optional.none();
++  });
++};
++
++// Move focus to the next visible item
++const moveFocusDown = (treeComp: AlloyComponent): Optional<boolean> => {
++  const items = getVisibleItems(treeComp);
++  return getFocusedIndex(items).bind((currentIndex) => {
++    if (currentIndex < items.length - 1) {
++      items[currentIndex + 1].focus();
++      return Optional.some(true);
++    }
++    return Optional.none();
++  });
++};
++
++// Handle left arrow key navigation
++const handleLeftArrow = (treeComp: AlloyComponent): Optional<boolean> =>
++  Focus.active<HTMLElement>().bind((focused) => {
++    // Check if focused element is a directory label
++    const isDirectoryLabel = Class.has(focused, 'tox-tree--directory__label');
++
++    if (isDirectoryLabel) {
++      // Find the parent directory element
++      return SelectorFind.ancestor<HTMLElement>(focused, '.tox-tree--directory').bind((directoryEle) =>
++        treeComp.getSystem().getByDom(directoryEle).toOptional().bind((directoryComp) => {
++          // Check if directory is expanded
++          if (Toggling.isOn(directoryComp)) {
++            // Collapse the directory
++            SelectorFind.descendant<HTMLElement>(directoryEle, '.tox-tree--directory__children').each((childrenEle) => {
++              treeComp.getSystem().getByDom(childrenEle).toOptional().each((childrenComp) => Toggling.off(childrenComp));
++            });
++            Toggling.off(directoryComp);
++            // Also toggle the label's active state
++            SelectorFind.descendant<HTMLElement>(directoryEle, '.tox-tree--directory__label').each((labelEle) => {
++              treeComp.getSystem().getByDom(labelEle).toOptional().each((labelComp) => Toggling.off(labelComp));
++            });
++            return Optional.some(true);
++          } else {
++            // Directory is collapsed, try to move to parent directory's label
++            return SelectorFind.ancestor<HTMLElement>(directoryEle, '.tox-tree--directory').bind((parentDir) =>
++              SelectorFind.child<HTMLElement>(parentDir, '.tox-tree--directory__label').map((parentLabel) => {
++                parentLabel.dom.focus();
++                return true;
++              })
++            );
++          }
++        })
++      );
++    } else {
++      // It's a leaf label - move to parent directory's label
++      return SelectorFind.ancestor<HTMLElement>(focused, '.tox-tree--directory').bind((parentDir) =>
++        SelectorFind.child<HTMLElement>(parentDir, '.tox-tree--directory__label').map((parentLabel) => {
++          parentLabel.dom.focus();
++          return true;
++        })
++      );
++    }
++  });
++
++// Handle right arrow key navigation
++const handleRightArrow = (treeComp: AlloyComponent): Optional<boolean> =>
++  Focus.active<HTMLElement>().bind((focused) => {
++    // Check if focused element is a directory label
++    const isDirectoryLabel = Class.has(focused, 'tox-tree--directory__label');
++
++    if (isDirectoryLabel) {
++      // Find the parent directory element
++      return SelectorFind.ancestor<HTMLElement>(focused, '.tox-tree--directory').bind((directoryEle) =>
++        treeComp.getSystem().getByDom(directoryEle).toOptional().bind((directoryComp) => {
++          // Check if directory is expanded
++          if (Toggling.isOn(directoryComp)) {
++            // Directory is expanded, move focus to first child
++            return SelectorFind.descendant<HTMLElement>(directoryEle, '.tox-tree--directory__children ' + visibleItemSelector).map((firstChild) => {
++              firstChild.dom.focus();
++              return true;
++            });
++          } else {
++            // Directory is collapsed, expand it
++            SelectorFind.descendant<HTMLElement>(directoryEle, '.tox-tree--directory__children').each((childrenEle) => {
++              treeComp.getSystem().getByDom(childrenEle).toOptional().each((childrenComp) => Toggling.on(childrenComp));
++            });
++            Toggling.on(directoryComp);
++            // Also toggle the label's active state
++            SelectorFind.descendant<HTMLElement>(directoryEle, '.tox-tree--directory__label').each((labelEle) => {
++              treeComp.getSystem().getByDom(labelEle).toOptional().each((labelComp) => Toggling.on(labelComp));
++            });
++            return Optional.some(true);
++          }
++        })
++      );
++    } else {
++      // It's a leaf - do nothing
++      return Optional.none();
++    }
++  });
++
+ const renderLabel = (text: string ): SimpleSpec => ({
+   dom: {
+     tag: 'span',
+@@ -140,6 +260,7 @@ const renderDirectory = (dir: Dialog.Directory, onLeafAction: OnLeafAction, labe
+     ],
+     behaviours: Behaviour.derive([
+       Toggling.config({
++        toggleClass: 'tox-tree--directory--expanded',
+         aria: {
+           mode: 'expanded',
+         },
+@@ -168,9 +289,39 @@ const renderTree = (
+     }),
+     behaviours: Behaviour.derive([
+       Keying.config({
+-        mode: 'flow',
+-        selector: '.tox-tree--leaf__label--visible, .tox-tree--directory__label--visible',
+-        cycles: false
++        mode: 'special',
++        onUp: (treeComp) => moveFocusUp(treeComp),
++        onDown: (treeComp) => moveFocusDown(treeComp),
++        onLeft: (treeComp) => handleLeftArrow(treeComp),
++        onRight: (treeComp) => handleRightArrow(treeComp),
++        onEnter: (_treeComp) =>
++          Focus.active<HTMLElement>().bind((focused) => {
++            // For directory labels, toggle expand/collapse
++            if (Class.has(focused, 'tox-tree--directory__label')) {
++              focused.dom.click();
++              return Optional.some(true);
++            }
++            // For leaf labels, click to trigger action
++            if (Class.has(focused, 'tox-tree--leaf__label')) {
++              focused.dom.click();
++              return Optional.some(true);
++            }
++            return Optional.none();
++          }),
++        onSpace: (_treeComp) =>
++          Focus.active<HTMLElement>().bind((focused) => {
++            // Same behavior as Enter
++            if (Class.has(focused, 'tox-tree--directory__label')) {
++              focused.dom.click();
++              return Optional.some(true);
++            }
++            if (Class.has(focused, 'tox-tree--leaf__label')) {
++              focused.dom.click();
++              return Optional.some(true);
++            }
++            return Optional.none();
++          }),
++        stopSpaceKeyup: true
+       })
+     ])
+   };
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/AutocompleteMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/AutocompleteMenuItem.ts
+new file mode 100644
+index 0000000..828c994
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/AutocompleteMenuItem.ts
+@@ -0,0 +1,96 @@
++import { Behaviour, GuiFactory, ItemTypes, MaxHeight, Tooltipping } from '@ephox/alloy';
++import { InlineContent, Toolbar } from '@ephox/bridge';
++import { Fun, Obj, Optional, Regex } from '@ephox/katamari';
++import { SugarElement } from '@ephox/sugar';
++
++import DOMUtils from 'tinymce/core/api/dom/DOMUtils';
++import I18n from 'tinymce/core/api/util/I18n';
++import { UiFactoryBackstageShared } from 'tinymce/themes/silver/backstage/Backstage';
++import { buildData, renderCommonItem } from 'tinymce/themes/silver/ui/menus/item/build/CommonMenuItem';
++import ItemResponse from 'tinymce/themes/silver/ui/menus/item/ItemResponse';
++import { renderItemStructure } from 'tinymce/themes/silver/ui/menus/item/structure/ItemStructure';
++
++type ItemValueHandler = (itemValue: string, itemMeta: Record<string, any>) => void;
++type TooltipWorker = (success: (elem: HTMLElement) => void) => void;
++
++// Use meta to pass through special information about the tooltip
++// (yes this is horrible but it is not yet public API)
++const tooltipBehaviour = (
++  meta: Record<string, any>, sharedBackstage: UiFactoryBackstageShared
++): Behaviour.NamedConfiguredBehaviour<any, any, any>[] =>
++  Obj.get(meta, 'tooltipWorker')
++    .map((tooltipWorker: TooltipWorker) => [
++      Tooltipping.config({
++        lazySink: sharedBackstage.getSink,
++        tooltipDom: {
++          tag: 'div',
++          classes: [ 'tox-tooltip-worker-container' ]
++        },
++        tooltipComponents: [
++        ],
++        anchor: (comp) => ({
++          type: 'submenu',
++          item: comp,
++          overrides: {
++            // NOTE: this avoids it setting overflow and max-height.
++            maxHeightFunction: MaxHeight.expandable
++          }
++        }),
++        mode: 'follow-highlight',
++        onShow: (component, _tooltip) => {
++          tooltipWorker((elm) => {
++            Tooltipping.setComponents(component, [
++              GuiFactory.external({ element: SugarElement.fromDom(elm) })
++            ]);
++          });
++        }
++      })
++    ])
++    .getOr([]);
++
++const encodeText = (text: string) => DOMUtils.DOM.encode(text);
++const replaceText = (text: string, matchText: string): string => {
++  const translated = I18n.translate(text);
++  const encoded = encodeText(translated);
++  if (matchText.length > 0) {
++    const escapedMatchRegex = new RegExp(Regex.escape(matchText), 'gi');
++    return encoded.replace(escapedMatchRegex, (match) => `<span class="tox-autocompleter-highlight">${match}</span>`);
++  } else {
++    return encoded;
++  }
++};
++
++const renderAutocompleteItem = (
++  spec: InlineContent.AutocompleterItem,
++  matchText: string,
++  useText: boolean,
++  presets: Toolbar.PresetItemTypes,
++  onItemValueHandler: ItemValueHandler,
++  itemResponse: ItemResponse,
++  sharedBackstage: UiFactoryBackstageShared,
++  renderIcons: boolean = true
++): ItemTypes.ItemSpec => {
++  const structure = renderItemStructure({
++    presets,
++    textContent: Optional.none(),
++    htmlContent: useText ? spec.text.map((text) => replaceText(text, matchText)) : Optional.none(),
++    ariaLabel: spec.text,
++    iconContent: spec.icon,
++    shortcutContent: Optional.none(),
++    checkMark: Optional.none(),
++    caret: Optional.none(),
++    value: spec.value
++  }, sharedBackstage.providers, renderIcons, spec.icon);
++
++  return renderCommonItem({
++    data: buildData(spec),
++    enabled: spec.enabled,
++    getApi: Fun.constant({}),
++    onAction: (_api) => onItemValueHandler(spec.value, spec.meta),
++    onSetup: Fun.constant(Fun.noop),
++    triggersSubmenu: false,
++    itemBehaviours: tooltipBehaviour(spec.meta, sharedBackstage)
++  }, structure, itemResponse, sharedBackstage.providers);
++};
++
++export { renderAutocompleteItem, replaceText, tooltipBehaviour };
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/CardMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/CardMenuItem.ts
+new file mode 100644
+index 0000000..aadf7f7
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/CardMenuItem.ts
+@@ -0,0 +1,84 @@
++import { AlloyComponent, AlloySpec, Behaviour, Disabling, ItemTypes } from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++import { Arr, Optional } from '@ephox/katamari';
++import { SelectorFilter } from '@ephox/sugar';
++
++import { UiFactoryBackstageShared } from 'tinymce/themes/silver/backstage/Backstage';
++import { renderItemDomStructure } from 'tinymce/themes/silver/ui/menus/item/structure/ItemStructure';
++
++import * as ItemClasses from '../ItemClasses';
++import ItemResponse from '../ItemResponse';
++import { renderContainer, renderHtml, renderImage } from '../structure/ItemSlices';
++import { replaceText } from './AutocompleteMenuItem';
++import { buildData, renderCommonItem } from './CommonMenuItem';
++
++export interface CardExtras {
++  readonly itemBehaviours?: Behaviour.NamedConfiguredBehaviour<any, any, any>[];
++  // Extras specific to cardText components
++  readonly cardText: {
++    readonly matchText?: string;
++    readonly highlightOn: string[];
++  };
++}
++
++const render = (items: Menu.CardItem[], extras: CardExtras): Array<AlloySpec> => Arr.map(items, (item) => {
++  switch (item.type) {
++    case 'cardcontainer':
++      return renderContainer(item, render(item.items, extras));
++
++    case 'cardimage':
++      return renderImage(item.src, item.classes, item.alt);
++
++    case 'cardtext':
++      // Only highlight targeted text components
++      const shouldHighlight = item.name.exists((name) => Arr.contains(extras.cardText.highlightOn, name));
++      const matchText = shouldHighlight ? Optional.from(extras.cardText.matchText).getOr('') : '';
++      return renderHtml(replaceText(item.text, matchText), item.classes);
++  }
++});
++
++export const renderCardMenuItem = (
++  spec: Menu.CardMenuItem,
++  itemResponse: ItemResponse,
++  sharedBackstage: UiFactoryBackstageShared,
++  extras: CardExtras
++): ItemTypes.ItemSpec => {
++  const getApi = (component: AlloyComponent): Menu.CardMenuItemInstanceApi => ({
++    isEnabled: () => !Disabling.isDisabled(component),
++    setEnabled: (state: boolean) => {
++      Disabling.set(component, !state);
++
++      // Disable sub components
++      Arr.each(SelectorFilter.descendants(component.element, '*'), (elm) => {
++        component.getSystem().getByDom(elm).each((comp: AlloyComponent) => {
++          if (comp.hasConfigured(Disabling)) {
++            Disabling.set(comp, !state);
++          }
++        });
++      });
++    }
++  });
++
++  const structure = {
++    dom: renderItemDomStructure(spec.label),
++    optComponents: [
++      Optional.some({
++        dom: {
++          tag: 'div',
++          classes: [ ItemClasses.containerClass, ItemClasses.containerRowClass ]
++        },
++        components: render(spec.items, extras)
++      })
++    ]
++  };
++
++  return renderCommonItem({
++    data: buildData({ text: Optional.none(), ...spec }),
++    enabled: spec.enabled,
++    getApi,
++    onAction: spec.onAction,
++    onSetup: spec.onSetup,
++    triggersSubmenu: false,
++    itemBehaviours: Optional.from(extras.itemBehaviours).getOr([])
++  }, structure, itemResponse, sharedBackstage.providers);
++};
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ChoiceItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ChoiceItem.ts
+new file mode 100644
+index 0000000..ac14dc7
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ChoiceItem.ts
+@@ -0,0 +1,72 @@
++import { AlloyComponent, Disabling, ItemTypes, Toggling } from '@ephox/alloy';
++import { Menu, Toolbar } from '@ephox/bridge';
++import { Fun, Merger, Optional } from '@ephox/katamari';
++
++import { UiFactoryBackstageProviders } from 'tinymce/themes/silver/backstage/Backstage';
++
++import * as ItemClasses from '../ItemClasses';
++import ItemResponse from '../ItemResponse';
++import { renderCheckmark } from '../structure/ItemSlices';
++import { renderItemStructure } from '../structure/ItemStructure';
++import { buildData, renderCommonItem } from './CommonMenuItem';
++
++const renderChoiceItem = (
++  spec: Menu.ChoiceMenuItem,
++  useText: boolean,
++  presets: Toolbar.PresetItemTypes,
++  onItemValueHandler: (itemValue: string) => void,
++  isSelected: boolean,
++  itemResponse: ItemResponse,
++  providersBackstage: UiFactoryBackstageProviders,
++  renderIcons: boolean = true
++): ItemTypes.ItemSpec => {
++  const getApi = (component: AlloyComponent): Menu.ToggleMenuItemInstanceApi => ({
++    setActive: (state) => {
++      Toggling.set(component, state);
++    },
++    isActive: () => Toggling.isOn(component),
++    isEnabled: () => !Disabling.isDisabled(component),
++    setEnabled: (state) => Disabling.set(component, !state)
++  });
++
++  const structure = renderItemStructure({
++    presets,
++    textContent: useText ? spec.text : Optional.none(),
++    htmlContent: Optional.none(),
++    ariaLabel: spec.text,
++    iconContent: spec.icon,
++    shortcutContent: useText ? spec.shortcut : Optional.none(),
++
++    // useText essentially says that we have one column. In one column lists, we should show a tick
++    // The tick is controlled by the tickedClass (via css). It is always present
++    // but is hidden unless the tickedClass is present.
++    checkMark: useText ? Optional.some(renderCheckmark(providersBackstage.icons)) : Optional.none(),
++    caret: Optional.none(),
++    value: spec.value
++  }, providersBackstage, renderIcons);
++
++  return Merger.deepMerge(
++    renderCommonItem({
++      data: buildData(spec),
++      enabled: spec.enabled,
++      getApi,
++      onAction: (_api) => onItemValueHandler(spec.value),
++      onSetup: (api) => {
++        api.setActive(isSelected);
++        return Fun.noop;
++      },
++      triggersSubmenu: false,
++      itemBehaviours: [ ]
++    }, structure, itemResponse, providersBackstage),
++    {
++      toggling: {
++        toggleClass: ItemClasses.tickedClass,
++        toggleOnExecute: false,
++        selected: spec.active,
++        exclusive: true
++      }
++    }
++  );
++};
++
++export { renderChoiceItem };
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ColorSwatchItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ColorSwatchItem.ts
+new file mode 100644
+index 0000000..69c7ebd
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ColorSwatchItem.ts
+@@ -0,0 +1,57 @@
++import { ItemTypes, ItemWidget, Menu as AlloyMenu, MenuTypes } from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++import { Fun, Id } from '@ephox/katamari';
++
++import { UiFactoryBackstage } from 'tinymce/themes/silver/backstage/Backstage';
++import * as ColorSwatch from 'tinymce/themes/silver/ui/core/color/ColorSwatch';
++
++import { createPartialChoiceMenu } from '../../menu/MenuChoice';
++import { deriveMenuMovement } from '../../menu/MenuMovement';
++import * as MenuParts from '../../menu/MenuParts';
++import ItemResponse from '../ItemResponse';
++
++export const renderColorSwatchItem = (spec: Menu.ColorSwatchMenuItem, backstage: UiFactoryBackstage): ItemTypes.WidgetItemSpec => {
++  const items = getColorItems(spec, backstage);
++  const columns = backstage.colorinput.getColorCols(spec.initData.storageKey);
++  const presets = 'color';
++
++  const menuSpec = createPartialChoiceMenu(
++    Id.generate('menu-value'),
++    items,
++    (value) => {
++      spec.onAction({ value });
++    },
++    columns,
++    presets,
++    ItemResponse.CLOSE_ON_EXECUTE,
++    spec.select.getOr(Fun.never),
++    backstage.shared.providers
++  );
++
++  const widgetSpec: MenuTypes.MenuSpec = {
++    ...menuSpec,
++    markers: MenuParts.markers(presets),
++    movement: deriveMenuMovement(columns, presets)
++  };
++
++  return {
++    type: 'widget',
++    data: { value: Id.generate('widget-id') },
++    dom: {
++      tag: 'div',
++      classes: [ 'tox-fancymenuitem' ]
++    },
++    autofocus: true,
++    components: [
++      ItemWidget.parts.widget(AlloyMenu.sketch(widgetSpec))
++    ]
++  };
++};
++
++const getColorItems = (spec: Menu.ColorSwatchMenuItem, backstage: UiFactoryBackstage): Menu.ChoiceMenuItemSpec[] => {
++  const useCustomColors = spec.initData.allowCustomColors && backstage.colorinput.hasCustomColors();
++  return spec.initData.colors.fold(
++    () => ColorSwatch.getColors(backstage.colorinput.getColors(spec.initData.storageKey), spec.initData.storageKey, useCustomColors),
++    (colors) => colors.concat(ColorSwatch.getAdditionalColors(useCustomColors))
++  );
++};
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/CommonMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/CommonMenuItem.ts
+new file mode 100644
+index 0000000..987e52f
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/CommonMenuItem.ts
+@@ -0,0 +1,99 @@
++import {
++  AddEventsBehaviour, AlloyComponent, AlloyEvents, AlloySpec, Behaviour, Button, Focusing, ItemTypes, NativeEvents, Replacing
++} from '@ephox/alloy';
++import { Cell, Fun, Optional, Optionals } from '@ephox/katamari';
++
++import { UiFactoryBackstageProviders } from 'tinymce/themes/silver/backstage/Backstage';
++import * as ReadOnly from 'tinymce/themes/silver/ReadOnly';
++import { DisablingConfigs } from 'tinymce/themes/silver/ui/alien/DisablingConfigs';
++import { onControlAttached, onControlDetached, OnDestroy } from 'tinymce/themes/silver/ui/controls/Controls';
++
++import { menuItemEventOrder, onMenuItemExecute } from '../ItemEvents';
++import ItemResponse from '../ItemResponse';
++import { ItemStructure } from '../structure/ItemStructure';
++
++export interface ItemDataInput {
++  readonly value: string;
++  readonly text: Optional<string>;
++  readonly meta: Record<string, any>;
++}
++
++export type ItemDataOutput = ItemTypes.NormalItemSpec['data'];
++
++export interface CommonMenuItemSpec<T> {
++  readonly onAction: (itemApi: T) => void;
++  readonly onSetup: (itemApi: T) => OnDestroy<T>;
++  readonly triggersSubmenu: boolean;
++  readonly enabled: boolean;
++  readonly itemBehaviours: Behaviour.NamedConfiguredBehaviour<any, any, any>[];
++  readonly getApi: (comp: AlloyComponent) => T;
++  readonly data: ItemDataOutput;
++}
++
++export interface CommonCollectionItemSpec {
++  readonly onAction: () => void;
++  readonly disabled: boolean;
++}
++
++export const componentRenderPipeline: (xs: Array<Optional<AlloySpec>>) => AlloySpec[] = Optionals.cat;
++
++const renderCommonItem = <T>(spec: CommonMenuItemSpec<T>, structure: ItemStructure, itemResponse: ItemResponse, providersBackstage: UiFactoryBackstageProviders): ItemTypes.ItemSpec => {
++  const editorOffCell = Cell(Fun.noop);
++
++  return {
++    type: 'item',
++    dom: structure.dom,
++    components: componentRenderPipeline(structure.optComponents),
++    data: spec.data,
++    eventOrder: menuItemEventOrder,
++    hasSubmenu: spec.triggersSubmenu,
++    itemBehaviours: Behaviour.derive(
++      [
++        AddEventsBehaviour.config('item-events', [
++          onMenuItemExecute(spec, itemResponse),
++          onControlAttached(spec, editorOffCell),
++          onControlDetached(spec, editorOffCell)
++        ]),
++        DisablingConfigs.item(() => !spec.enabled || providersBackstage.isDisabled()),
++        ReadOnly.receivingConfig(),
++        Replacing.config({ })
++      ].concat(spec.itemBehaviours)
++    )
++  };
++};
++
++// This is not the ideal place for this code. We really want to
++// be doing a bit more code reuse. This render is different
++// from other renders because it is used for rendering a component
++// inside a dialog, not inside a menu. That's basically the reason
++// for the differences here.
++const renderCommonChoice = (spec: CommonCollectionItemSpec, structure: ItemStructure, itemResponse: ItemResponse, providersBackstage: UiFactoryBackstageProviders): AlloySpec =>
++  Button.sketch({
++    dom: structure.dom,
++    components: componentRenderPipeline(structure.optComponents),
++    eventOrder: menuItemEventOrder,
++    buttonBehaviours: Behaviour.derive(
++      [
++        AddEventsBehaviour.config('item-events', [
++          AlloyEvents.run(NativeEvents.mouseover(), Focusing.focus)
++        ]),
++        DisablingConfigs.item(() => spec.disabled || providersBackstage.isDisabled()),
++        ReadOnly.receivingConfig()
++      ]
++    ),
++    action: spec.onAction
++  });
++
++const buildData = (source: ItemDataInput): ItemDataOutput => ({
++  value: source.value,
++  meta: {
++    text: source.text.getOr(''),
++    ...source.meta
++  }
++});
++
++export {
++  buildData,
++  renderCommonItem,
++  renderCommonChoice
++};
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/FancyMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/FancyMenuItem.ts
+new file mode 100644
+index 0000000..ad6270a
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/FancyMenuItem.ts
+@@ -0,0 +1,19 @@
++import { ItemTypes } from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++import { Obj, Optional } from '@ephox/katamari';
++
++import { UiFactoryBackstage } from '../../../../backstage/Backstage';
++import { renderColorSwatchItem } from './ColorSwatchItem';
++import { renderInsertTableMenuItem } from './InsertTableMenuItem';
++
++const fancyMenuItems: Record<keyof Menu.FancyActionArgsMap, (mi: any, bs: UiFactoryBackstage) => ItemTypes.WidgetItemSpec> = {
++  inserttable: renderInsertTableMenuItem,
++  colorswatch: renderColorSwatchItem
++};
++
++const renderFancyMenuItem = (spec: Menu.FancyMenuItem, backstage: UiFactoryBackstage): Optional<ItemTypes.WidgetItemSpec> =>
++  Obj.get(fancyMenuItems, spec.fancytype).map((render) => render(spec, backstage));
++
++export {
++  renderFancyMenuItem
++};
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/InsertTableMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/InsertTableMenuItem.ts
+new file mode 100644
+index 0000000..d73b977
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/InsertTableMenuItem.ts
+@@ -0,0 +1,138 @@
++import {
++  AddEventsBehaviour, AlloyComponent, AlloyEvents, AlloySpec, AlloyTriggers, Behaviour, CustomEvent, Focusing, GuiFactory, ItemTypes, ItemWidget,
++  Keying, Memento, NativeEvents, NativeSimulatedEvent, PremadeSpec, Replacing, SystemEvents, Toggling
++} from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++import { Arr, Id } from '@ephox/katamari';
++
++const cellOverEvent = Id.generate('cell-over');
++const cellExecuteEvent = Id.generate('cell-execute');
++
++interface CellEvent extends CustomEvent {
++  readonly col: number;
++  readonly row: number;
++}
++
++const makeCell = (row: number, col: number, labelId: string): AlloyComponent => {
++  const emitCellOver = (c: AlloyComponent) => AlloyTriggers.emitWith(c, cellOverEvent, { row, col } );
++  const emitExecute = (c: AlloyComponent) => AlloyTriggers.emitWith(c, cellExecuteEvent, { row, col } );
++
++  const onClick = (c: AlloyComponent, se: NativeSimulatedEvent) => {
++    se.stop();
++    emitExecute(c);
++  };
++
++  return GuiFactory.build({
++    dom: {
++      tag: 'div',
++      attributes: {
++        role: 'button',
++        ['aria-labelledby']: labelId
++      }
++    },
++    behaviours: Behaviour.derive([
++      AddEventsBehaviour.config('insert-table-picker-cell', [
++        AlloyEvents.run(NativeEvents.mouseover(), Focusing.focus),
++        AlloyEvents.run(SystemEvents.execute(), emitExecute),
++        AlloyEvents.run(NativeEvents.click(), onClick),
++        AlloyEvents.run(SystemEvents.tap(), onClick)
++      ]),
++      Toggling.config({
++        toggleClass: 'tox-insert-table-picker__selected',
++        toggleOnExecute: false
++      }),
++      Focusing.config({ onFocus: emitCellOver })
++    ])
++  });
++};
++
++const makeCells = (labelId: string, numRows: number, numCols: number): AlloyComponent[][] => {
++  const cells: AlloyComponent[][] = [];
++  for (let i = 0; i < numRows; i++) {
++    const row = [];
++    for (let j = 0; j < numCols; j++) {
++      row.push(makeCell(i, j, labelId));
++    }
++    cells.push(row);
++  }
++  return cells;
++};
++
++const selectCells = (cells: AlloyComponent[][], selectedRow: number, selectedColumn: number, numRows: number, numColumns: number) => {
++  for (let i = 0; i < numRows; i++) {
++    for (let j = 0; j < numColumns; j++) {
++      Toggling.set(cells[i][j], i <= selectedRow && j <= selectedColumn);
++    }
++  }
++};
++
++const makeComponents = (cells: AlloyComponent[][]): AlloySpec[] =>
++  Arr.bind(cells, (cellRow) => Arr.map(cellRow, GuiFactory.premade));
++
++const makeLabelText = (row: number, col: number): PremadeSpec =>
++  GuiFactory.text(`${col}x${row}`);
++
++export const renderInsertTableMenuItem = (spec: Menu.InsertTableMenuItem): ItemTypes.WidgetItemSpec => {
++  const numRows = 10;
++  const numColumns = 10;
++  const sizeLabelId = Id.generate('size-label');
++  const cells = makeCells(sizeLabelId, numRows, numColumns);
++  const emptyLabelText = makeLabelText(0, 0);
++
++  const memLabel = Memento.record({
++    dom: {
++      tag: 'span',
++      classes: [ 'tox-insert-table-picker__label' ],
++      attributes: {
++        id: sizeLabelId
++      }
++    },
++    components: [ emptyLabelText ],
++    behaviours: Behaviour.derive([
++      Replacing.config({})
++    ])
++  });
++
++  return {
++    type: 'widget',
++    data: { value: Id.generate('widget-id') },
++    dom: {
++      tag: 'div',
++      classes: [ 'tox-fancymenuitem' ]
++    },
++    autofocus: true,
++    components: [ ItemWidget.parts.widget({
++      dom: {
++        tag: 'div',
++        classes: [ 'tox-insert-table-picker' ]
++      },
++      components: makeComponents(cells).concat(memLabel.asSpec()),
++      behaviours: Behaviour.derive([
++        AddEventsBehaviour.config('insert-table-picker', [
++          AlloyEvents.runOnAttached((c) => {
++            // Restore the empty label when opened, otherwise it may still be using an old label from last time it was opened
++            Replacing.set(memLabel.get(c), [ emptyLabelText ]);
++          }),
++          AlloyEvents.runWithTarget<CellEvent>(cellOverEvent, (c, t, e) => {
++            const { row, col } = e.event;
++            selectCells(cells, row, col, numRows, numColumns);
++            Replacing.set(memLabel.get(c), [ makeLabelText(row + 1, col + 1) ]);
++          }),
++          AlloyEvents.runWithTarget<CellEvent>(cellExecuteEvent, (c, _, e) => {
++            const { row, col } = e.event;
++            spec.onAction({ numRows: row + 1, numColumns: col + 1 });
++            AlloyTriggers.emit(c, SystemEvents.sandboxClose());
++          })
++        ]),
++        Keying.config({
++          initSize: {
++            numRows,
++            numColumns
++          },
++          mode: 'flatgrid',
++          selector: '[role="button"]'
++        })
++      ])
++    }) ]
++  };
++};
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/NestedMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/NestedMenuItem.ts
+new file mode 100644
+index 0000000..c9f723b
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/NestedMenuItem.ts
+@@ -0,0 +1,47 @@
++import { AlloyComponent, Disabling, ItemTypes } from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++import { Fun, Optional } from '@ephox/katamari';
++import { Attribute, SelectorFind } from '@ephox/sugar';
++
++import { UiFactoryBackstageProviders } from 'tinymce/themes/silver/backstage/Backstage';
++
++import ItemResponse from '../ItemResponse';
++import { renderDownwardsCaret, renderSubmenuCaret } from '../structure/ItemSlices';
++import { renderItemStructure } from '../structure/ItemStructure';
++import { buildData, renderCommonItem } from './CommonMenuItem';
++
++// Note, this does not create a valid SketchSpec.
++const renderNestedItem = (spec: Menu.NestedMenuItem, itemResponse: ItemResponse, providersBackstage: UiFactoryBackstageProviders, renderIcons: boolean = true, downwardsCaret: boolean = false): ItemTypes.ItemSpec => {
++  const caret = downwardsCaret ? renderDownwardsCaret(providersBackstage.icons) : renderSubmenuCaret(providersBackstage.icons);
++  const getApi = (component: AlloyComponent): Menu.NestedMenuItemInstanceApi => ({
++    isEnabled: () => !Disabling.isDisabled(component),
++    setEnabled: (state: boolean) => Disabling.set(component, !state),
++    setIconFill: (id, value) => {
++      SelectorFind.descendant(component.element, `svg path[id="${id}"], rect[id="${id}"]`).each((underlinePath) => {
++        Attribute.set(underlinePath, 'fill', value);
++      });
++    },
++  });
++
++  const structure = renderItemStructure({
++    presets: 'normal',
++    iconContent: spec.icon,
++    textContent: spec.text,
++    htmlContent: Optional.none(),
++    ariaLabel: spec.text,
++    caret: Optional.some(caret),
++    checkMark: Optional.none(),
++    shortcutContent: spec.shortcut
++  }, providersBackstage, renderIcons);
++  return renderCommonItem({
++    data: buildData(spec),
++    getApi,
++    enabled: spec.enabled,
++    onAction: Fun.noop,
++    onSetup: spec.onSetup,
++    triggersSubmenu: true,
++    itemBehaviours: [ ]
++  }, structure, itemResponse, providersBackstage);
++};
++
++export { renderNestedItem };
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/NormalMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/NormalMenuItem.ts
+new file mode 100644
+index 0000000..8e6e93c
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/NormalMenuItem.ts
+@@ -0,0 +1,40 @@
++import { AlloyComponent, Disabling, ItemTypes } from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++import { Optional } from '@ephox/katamari';
++
++import { UiFactoryBackstageProviders } from 'tinymce/themes/silver/backstage/Backstage';
++
++import ItemResponse from '../ItemResponse';
++import { renderItemStructure } from '../structure/ItemStructure';
++import { buildData, renderCommonItem } from './CommonMenuItem';
++
++// Note, this does not create a valid SketchSpec.
++const renderNormalItem = (spec: Menu.MenuItem, itemResponse: ItemResponse, providersBackstage: UiFactoryBackstageProviders, renderIcons: boolean = true): ItemTypes.ItemSpec => {
++  const getApi = (component: AlloyComponent): Menu.MenuItemInstanceApi => ({
++    isEnabled: () => !Disabling.isDisabled(component),
++    setEnabled: (state: boolean) => Disabling.set(component, !state)
++  });
++
++  const structure = renderItemStructure({
++    presets: 'normal',
++    iconContent: spec.icon,
++    textContent: spec.text,
++    htmlContent: Optional.none(),
++    ariaLabel: spec.text,
++    caret: Optional.none(),
++    checkMark: Optional.none(),
++    shortcutContent: spec.shortcut
++  }, providersBackstage, renderIcons);
++
++  return renderCommonItem({
++    data: buildData(spec),
++    getApi,
++    enabled: spec.enabled,
++    onAction: spec.onAction,
++    onSetup: spec.onSetup,
++    triggersSubmenu: false,
++    itemBehaviours: [ ]
++  }, structure, itemResponse, providersBackstage);
++};
++
++export { renderNormalItem };
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/SeparatorItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/SeparatorItem.ts
+new file mode 100644
+index 0000000..714dbc2
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/SeparatorItem.ts
+@@ -0,0 +1,17 @@
++import { GuiFactory, ItemTypes } from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++
++import * as ItemClasses from '../ItemClasses';
++
++const renderSeparatorItem = (spec: Menu.SeparatorMenuItem): ItemTypes.ItemSpec => ({
++  type: 'separator',
++  dom: {
++    tag: 'div',
++    classes: [ ItemClasses.selectableClass, ItemClasses.groupHeadingClass ]
++  },
++  components: spec.text.map(GuiFactory.text).toArray()
++});
++
++export {
++  renderSeparatorItem
++};
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ToggleMenuItem.ts b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ToggleMenuItem.ts
+new file mode 100644
+index 0000000..e48e2bc
+--- /dev/null
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/menus/item/build/ToggleMenuItem.ts
+@@ -0,0 +1,62 @@
++import { AlloyComponent, Disabling, ItemTypes, Toggling } from '@ephox/alloy';
++import { Menu } from '@ephox/bridge';
++import { Merger, Optional } from '@ephox/katamari';
++
++import { UiFactoryBackstageProviders } from 'tinymce/themes/silver/backstage/Backstage';
++
++import * as ItemClasses from '../ItemClasses';
++import ItemResponse from '../ItemResponse';
++import { renderCheckmark } from '../structure/ItemSlices';
++import { renderItemStructure } from '../structure/ItemStructure';
++import { buildData, renderCommonItem } from './CommonMenuItem';
++
++const renderToggleMenuItem = (
++  spec: Menu.ToggleMenuItem,
++  itemResponse: ItemResponse,
++  providersBackstage: UiFactoryBackstageProviders,
++  renderIcons: boolean = true
++): ItemTypes.ItemSpec => {
++  const getApi = (component: AlloyComponent): Menu.ToggleMenuItemInstanceApi => ({
++    setActive: (state) => {
++      Toggling.set(component, state);
++    },
++    isActive: () => Toggling.isOn(component),
++    isEnabled: () => !Disabling.isDisabled(component),
++    setEnabled: (state: boolean) => Disabling.set(component, !state)
++  });
++
++  // BespokeSelects use meta to pass through styling information. Bespokes should only
++  // be togglemenuitems hence meta is only passed through in this MenuItem.
++  const structure = renderItemStructure({
++    iconContent: spec.icon,
++    textContent: spec.text,
++    htmlContent: Optional.none(),
++    ariaLabel: spec.text,
++    checkMark: Optional.some(renderCheckmark(providersBackstage.icons)),
++    caret: Optional.none(),
++    shortcutContent: spec.shortcut,
++    presets: 'normal',
++    meta: spec.meta
++  }, providersBackstage, renderIcons);
++
++  return Merger.deepMerge(
++    renderCommonItem({
++      data: buildData(spec),
++      enabled: spec.enabled,
++      getApi,
++      onAction: spec.onAction,
++      onSetup: spec.onSetup,
++      triggersSubmenu: false,
++      itemBehaviours: [ ]
++    }, structure, itemResponse, providersBackstage),
++    {
++      toggling: {
++        toggleClass: ItemClasses.tickedClass,
++        toggleOnExecute: false,
++        selected: spec.active
++      }
++    }
++  );
++};
++
++export { renderToggleMenuItem };
+diff --git a/modules/tinymce/tools/nuget/build/TinyMCE.targets b/modules/tinymce/tools/nuget/build/TinyMCE.targets
+new file mode 100644
+index 0000000..91b37d9
+--- /dev/null
++++ b/modules/tinymce/tools/nuget/build/TinyMCE.targets
+@@ -0,0 +1,9 @@
++﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
++    <ItemGroup>
++        <SourceScriptFiles Include="$(MSBuildThisFileDirectory)..\content\scripts\tinymce\**\*.*" />
++    </ItemGroup>
++    <Target Name="CopyScriptsToProject" BeforeTargets="Build">
++        <Copy SourceFiles="@(SourceScriptFiles)" DestinationFolder="$(ProjectDir)\wwwroot\lib\tinymce\%(RecursiveDir)"
++        />
++    </Target>
++</Project>
+\ No newline at end of file

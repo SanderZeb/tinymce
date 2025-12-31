@@ -1,0 +1,572 @@
+diff --git a/modules/alloy/src/main/ts/ephox/alloy/keying/FlowType.ts b/modules/alloy/src/main/ts/ephox/alloy/keying/FlowType.ts
+index 2b3297a0f94..b34ba6566c7 100644
+--- a/modules/alloy/src/main/ts/ephox/alloy/keying/FlowType.ts
++++ b/modules/alloy/src/main/ts/ephox/alloy/keying/FlowType.ts
+@@ -22,6 +22,7 @@ const schema = [
+   Fields.onKeyboardHandler('onEscape'),
+   FieldSchema.defaulted('executeOnMove', false),
+   FieldSchema.defaulted('allowVertical', true),
++  FieldSchema.defaulted('allowHorizontal', true),
+   FieldSchema.defaulted('cycles', true)
+ ];
+ 
+@@ -65,8 +66,8 @@ const getKeydownRules = (
+   flowConfig: FlowConfig,
+   _flowState: Stateless
+ ): Array<KeyRules.KeyRule<FlowConfig, Stateless>> => {
+-  const westMovers = Keys.LEFT.concat(flowConfig.allowVertical ? Keys.UP : [ ]);
+-  const eastMovers = Keys.RIGHT.concat(flowConfig.allowVertical ? Keys.DOWN : [ ]);
++  const westMovers = [ ...flowConfig.allowHorizontal ? Keys.LEFT : [] ].concat(flowConfig.allowVertical ? Keys.UP : [ ]);
++  const eastMovers = [ ...flowConfig.allowHorizontal ? Keys.RIGHT : [] ].concat(flowConfig.allowVertical ? Keys.DOWN : [ ]);
+   return [
+     KeyRules.rule(KeyMatch.inSet(westMovers), doMove(DomMovement.west(moveLeft, moveRight))),
+     KeyRules.rule(KeyMatch.inSet(eastMovers), doMove(DomMovement.east(moveLeft, moveRight))),
+diff --git a/modules/alloy/src/main/ts/ephox/alloy/keying/KeyingModeTypes.ts b/modules/alloy/src/main/ts/ephox/alloy/keying/KeyingModeTypes.ts
+index 3d6db44527a..6e7ec41a2d9 100644
+--- a/modules/alloy/src/main/ts/ephox/alloy/keying/KeyingModeTypes.ts
++++ b/modules/alloy/src/main/ts/ephox/alloy/keying/KeyingModeTypes.ts
+@@ -135,6 +135,7 @@ export interface FlowConfigSpec extends GeneralKeyingConfigSpec {
+   execute?: (comp: AlloyComponent, se: NativeSimulatedEvent, focused: SugarElement<HTMLElement>) => Optional<boolean>;
+   executeOnMove?: boolean;
+   allowVertical?: boolean;
++  allowHorizontal?: boolean;
+   cycles?: boolean;
+ }
+ 
+@@ -145,6 +146,7 @@ export interface FlowConfig extends GeneralKeyingConfig {
+   execute: (comp: AlloyComponent, se: NativeSimulatedEvent, focused: SugarElement<HTMLElement>) => Optional<boolean>;
+   executeOnMove: boolean;
+   allowVertical: boolean;
++  allowHorizontal: boolean;
+   cycles: boolean;
+ }
+ 
+diff --git a/modules/oxide/src/less/theme/components/tree/tree-button.less b/modules/oxide/src/less/theme/components/tree/tree-button.less
+index 6cbfe384b72..e81cdbbeebd 100644
+--- a/modules/oxide/src/less/theme/components/tree/tree-button.less
++++ b/modules/oxide/src/less/theme/components/tree/tree-button.less
+@@ -19,11 +19,11 @@
+ @tree-button-text-color: contrast(@background-color, @color-white, @color-black);
+ @tree-button-text-transform: none;
+ 
+-@tree-button-hover-background-color: multiply(white, contrast(@background-color, fade(@color-tint, 20), fade(@color-tint, 80)));
++@tree-button-hover-background-color: @hover-background-color;
+ @tree-button-hover-border: @tree-button-border;
+ @tree-button-hover-box-shadow: @tree-button-box-shadow;
+-@tree-button-hover-icon-color: @tree-button-icon-color;
+-@tree-button-hover-text-color: @tree-button-text-color;
++@tree-button-hover-icon-color: @tree-button-hover-text-color;
++@tree-button-hover-text-color: @active-text-color;
+ 
+ @tree-button-focus-background-color: @tree-button-hover-background-color;
+ @tree-button-focus-border: @tree-button-hover-border;
+@@ -88,14 +88,6 @@
+     }
+   }
+ 
+-  // This class doesn't seem to be used anywhere.
+-  // The ruleset can probably be removed.
+-  .tox-trbtn.tox-trbtn-more {
+-    padding-left: 5px;
+-    padding-right: 5px;
+-    width: inherit;
+-  }
+-
+   .tox-trbtn:focus {
+     background: @tree-button-focus-background-color;
+     border: @tree-button-focus-border;
+@@ -198,6 +190,12 @@
+     display: flex;
+     flex-direction: column;
+ 
++    &.tox-tree--directory--expanded {
++      > .tox-tree--directory__label .tox-chevron {
++        transform: rotate(90deg);
++      }
++    }
++
+     /* stylelint-disable no-descending-specificity */
+     .tox-tree--directory__label {
+       font-weight: bold;
+@@ -223,16 +221,17 @@
+       }
+ 
+       &:hover:has(.tox-mbtn:hover) {
+-        background-color: transparent;
++        background-color: @tree-button-background-color;
++        color: @tree-button-text-color;
++
++        .tox-chevron svg {
++          fill: @tree-button-icon-color;
++        }
+       }
+ 
+       .tox-chevron {
+         margin-right: 6px;
+         transition: transform .5s ease-in-out;
+-
+-        svg {
+-          fill: @tree-button-chevron-color;
+-        }
+       }
+ 
+       &.tox-tree--directory__label--active .tox-chevron {
+@@ -264,19 +263,23 @@
+     }
+ 
+     &:hover:has(.tox-mbtn:hover) {
+-      background-color: transparent;
++      background-color: @tree-button-background-color;
++      color: @tree-button-text-color;
++
++      .tox-chevron svg {
++        fill: @tree-button-icon-color;
++      }
+     }
+   }
+ 
+   .tox-tree--directory__children {
+-    max-height: 0;
+     overflow: hidden;
+     padding-left: 16px;
+-    transition: max-height .5s ease-in-out;
+-  }
+ 
+-  .tox-tree--directory__children.tox-trbtn--expanded {
+-    max-height: 200px;
++    &.tox-tree--directory__children--growing,
++    &.tox-tree--directory__children--shrinking {
++      transition: height .5s ease-in-out;
++    }
+   }
+ 
+   .tox-trbtn.tox-tree--leaf__label {
+diff --git a/modules/tinymce/src/themes/silver/demo/ts/demo/TreeDemo.ts b/modules/tinymce/src/themes/silver/demo/ts/demo/TreeDemo.ts
+index 21ecf4f02cd..78dd7684096 100644
+--- a/modules/tinymce/src/themes/silver/demo/ts/demo/TreeDemo.ts
++++ b/modules/tinymce/src/themes/silver/demo/ts/demo/TreeDemo.ts
+@@ -19,6 +19,26 @@ export default (): void => {
+         text: 'Tree',
+         onAction: () => {
+           const fullTree: Dialog.TreeItemSpec [] = [
++            {
++              type: 'directory',
++              id: Id.generate(''),
++              title: 'Dir Empty',
++              menu: {
++                type: 'menubutton',
++                icon: 'image-options',
++                fetch: (success) => success([
++                  {
++                    type: 'menuitem',
++                    text: 'menuitem',
++                    onAction: () => {
++                      // eslint-disable-next-line
++                        console.log('clicked action');
++                    }
++                  }
++                ])
++              },
++              children: []
++            },
+             {
+               type: 'directory',
+               id: Id.generate(''),
+@@ -120,24 +140,16 @@ export default (): void => {
+                   items: [
+                     {
+                       type: 'panel',
+-                      items: [{
+-                        type: 'input',
+-                        name: 'search',
+-                        label: 'Search',
+-                      },
+-                      {
+-                        type: 'tree',
+-                        onLeafAction: (id) => {
+-                          // eslint-disable-next-line
+-                  console.log('clicked on item with id', id);
+-                        },
+-                        items: tree
+-                      }]
++                      items: [
++                        {
++                          type: 'tree',
++                          onLeafAction: (id) => {
++                            // eslint-disable-next-line
++                            console.log('clicked on item with id', id);
++                          },
++                          items: tree
++                        }]
+                     },
+-                    {
+-                      type: 'htmlpanel',
+-                      html: '<div style="width: 1000px; height: 166px; border: 1px solid black; border-radius: 5px"></div>'
+-                    }
+                   ]
+                 }
+ 
+diff --git a/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts b/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts
+index 9f32bc90ea3..28e6fa62f8d 100644
+--- a/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts
++++ b/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts
+@@ -1,7 +1,7 @@
+-import { Behaviour, Button as AlloyButton, Tabstopping, GuiFactory, SimpleSpec, Toggling, Replacing, Keying } from '@ephox/alloy';
++import { Behaviour, Button as AlloyButton, Tabstopping, GuiFactory, SimpleSpec, Toggling, Replacing, Keying, AddEventsBehaviour, AlloyEvents, NativeEvents, AlloyComponent, CustomEvent, Receiving, Focusing, Sliding } from '@ephox/alloy';
+ import { Dialog } from '@ephox/bridge';
+-import { Fun, Optional } from '@ephox/katamari';
+-import { SelectorFind } from '@ephox/sugar';
++import { Fun, Id, Optional } from '@ephox/katamari';
++import { EventArgs, SelectorFind } from '@ephox/sugar';
+ 
+ import { UiFactoryBackstage } from '../../backstage/Backstage';
+ import { renderMenuButton } from '../button/MenuButton';
+@@ -10,10 +10,41 @@ import * as Icons from '../icons/Icons';
+ type TreeSpec = Omit<Dialog.Tree, 'type'>;
+ type OnLeafAction = (id: string) => void;
+ 
++interface RenderItemProps {
++  backstage: UiFactoryBackstage;
++}
++
++interface RenderLeafLabelProps extends RenderItemProps {
++  leaf: Dialog.Leaf;
++  visible: boolean;
++  treeId: string;
++  onLeafAction: OnLeafAction;
++}
++
++interface RenderDirectoryProps extends RenderItemProps {
++  directory: Dialog.Directory;
++  labelTabstopping: boolean;
++  treeId: string;
++  onLeafAction: OnLeafAction;
++}
++
++interface RenderDirectoryLabelProps extends RenderItemProps {
++  directory: Dialog.Directory;
++  visible: boolean;
++  noChildren: boolean;
++}
++
++interface RenderDirectoryChildrenProps extends RenderItemProps {
++  children: Dialog.TreeItem[];
++  visible: boolean;
++  treeId: string;
++  onLeafAction: OnLeafAction;
++}
++
+ const renderLabel = (text: string ): SimpleSpec => ({
+   dom: {
+     tag: 'span',
+-    classes: [ `tox-tree__label` ],
++    classes: [ 'tox-tree__label' ],
+     attributes: {
+       'title': text,
+       'aria-label': text,
+@@ -24,23 +55,76 @@ const renderLabel = (text: string ): SimpleSpec => ({
+   ],
+ });
+ 
+-const renderLeafLabel = (leaf: Dialog.Leaf, onLeafAction: OnLeafAction, visible: boolean, backstage: UiFactoryBackstage): SimpleSpec => {
++const leafLabelEventsId = Id.generate('leaf-label-event-id');
++
++const renderLeafLabel = ({
++  leaf,
++  onLeafAction,
++  visible,
++  treeId,
++  backstage
++}: RenderLeafLabelProps): SimpleSpec => {
+   const internalMenuButton = leaf.menu.map((btn) => renderMenuButton(btn, 'tox-mbtn', backstage, Optional.none(), visible));
+   const components = [ renderLabel(leaf.title) ];
+   internalMenuButton.each((btn) => components.push(btn));
+ 
+   return AlloyButton.sketch({
+     dom: {
+-      tag: 'span',
+-      classes: [ `tox-tree--leaf__label`, 'tox-trbtn' ].concat(visible ? [ 'tox-tree--leaf__label--visible' ] : []),
++      tag: 'div',
++      classes: [ 'tox-tree--leaf__label', 'tox-trbtn' ]
++        .concat(visible ? [ 'tox-tree--leaf__label--visible' ] : [])
++      ,
+     },
+     components,
+     role: 'treeitem',
+-    action: (_button) => {
++    action: (button) => {
+       onLeafAction(leaf.id);
++      button.getSystem().broadcastOn([ `update-active-item-${treeId}` ], {
++        value: leaf.id
++      });
++    },
++    eventOrder: {
++      [NativeEvents.keydown()]: [
++        leafLabelEventsId,
++        'keying',
++      ]
+     },
+     buttonBehaviours: Behaviour.derive([
+       ...(visible ? [ Tabstopping.config({}) ] : []),
++      Toggling.config({
++        toggleClass: 'tox-trbtn--enabled',
++        toggleOnExecute: false,
++        aria: {
++          mode: 'selected'
++        }
++      }),
++      Receiving.config({
++        channels: {
++          [`update-active-item-${treeId}`]: {
++            onReceive: (comp, message: UpdateTreeSelectedItemEvent) => {
++              (message.value === leaf.id ? Toggling.on : Toggling.off)(comp);
++            }
++          }
++        }
++      }),
++      AddEventsBehaviour.config(leafLabelEventsId, [
++        AlloyEvents.run<EventArgs<KeyboardEvent>>(NativeEvents.keydown(), (comp, se) => {
++          const isLeftArrowKey = se.event.raw.code === 'ArrowLeft';
++          const isRightArrowKey = se.event.raw.code === 'ArrowRight';
++          if (isLeftArrowKey) {
++            SelectorFind.ancestor(comp.element, '.tox-tree--directory').each((dirElement) => {
++              comp.getSystem().getByDom(dirElement).each((dirComp) => {
++                SelectorFind.child(dirElement, '.tox-tree--directory__label').each((dirLabelElement) => {
++                  dirComp.getSystem().getByDom(dirLabelElement).each(Focusing.focus);
++                });
++              });
++            });
++            se.stop();
++          } else if (isRightArrowKey) {
++            se.stop();
++          }
++        })
++      ])
+     ]),
+   });
+ };
+@@ -58,7 +142,14 @@ const renderIcon = (iconName: string, iconsProvider: Icons.IconProvider, behavio
+ const renderIconFromPack = (iconName: string, iconsProvider: Icons.IconProvider): SimpleSpec =>
+   renderIcon(iconName, iconsProvider, []);
+ 
+-const renderDirectoryLabel = (directory: Dialog.Directory, visible: boolean, backstage: UiFactoryBackstage): SimpleSpec => {
++const directoryLabelEventsId = Id.generate('directory-label-event-id');
++
++const renderDirectoryLabel = ({
++  directory,
++  visible,
++  noChildren,
++  backstage
++}: RenderDirectoryLabelProps): SimpleSpec => {
+   const internalMenuButton = directory.menu.map((btn) => renderMenuButton(btn, 'tox-mbtn', backstage, Optional.none()));
+   const components: SimpleSpec[] = [
+     {
+@@ -75,84 +166,152 @@ const renderDirectoryLabel = (directory: Dialog.Directory, visible: boolean, bac
+   internalMenuButton.each((btn) => {
+     components.push(btn);
+   });
++  const expandChildren = (button: AlloyComponent) => {
++    SelectorFind.ancestor(button.element, '.tox-tree--directory').each((directoryEle) => {
++      button.getSystem().getByDom(directoryEle).each((directoryComp) => Toggling.toggle(directoryComp));
++    });
++  };
+   return AlloyButton.sketch({
+-
+     dom: {
+       tag: 'div',
+-      classes: [ `tox-tree--directory__label`, 'tox-trbtn' ].concat( visible ? [ 'tox-tree--directory__label--visible' ] : [] ),
++      classes: [ 'tox-tree--directory__label', 'tox-trbtn' ].concat( visible ? [ 'tox-tree--directory__label--visible' ] : [] ),
+     },
+     components,
+-    action: (button) => {
+-      SelectorFind.sibling(button.element, '.tox-tree--directory__children').each((childrenEle) => {
+-        button.getSystem().getByDom(childrenEle).each((childrenComp) => Toggling.toggle(childrenComp));
+-      });
+-      SelectorFind.ancestor(button.element, '.tox-tree--directory').each((directoryEle) => {
+-        button.getSystem().getByDom(directoryEle).each((directoryComp) => Toggling.toggle(directoryComp));
+-      });
++    action: expandChildren,
++    eventOrder: {
++      [NativeEvents.keydown()]: [
++        directoryLabelEventsId,
++        'keying',
++      ]
+     },
+     buttonBehaviours: Behaviour.derive([
+-      Toggling.config({
+-        toggleOnExecute: true,
+-        toggleClass: 'tox-tree--directory__label--active'
+-      }),
+-      ...(visible ? [ Tabstopping.config({}) ] : [])
++      ...(visible ? [ Tabstopping.config({}) ] : []),
++      AddEventsBehaviour.config(directoryLabelEventsId, [
++        AlloyEvents.run<EventArgs<KeyboardEvent>>(NativeEvents.keydown(), (comp, se) => {
++          const isRightArrowKey = se.event.raw.code === 'ArrowRight';
++          const isLeftArrowKey = se.event.raw.code === 'ArrowLeft';
++          if (isRightArrowKey && noChildren ) {
++            se.stop();
++          }
++          if (isRightArrowKey || isLeftArrowKey ) {
++            SelectorFind.ancestor( comp.element, '.tox-tree--directory').each((directoryEle) => {
++              comp.getSystem().getByDom(directoryEle).each((directoryComp) => {
++                if (!Toggling.isOn(directoryComp) && isRightArrowKey || Toggling.isOn(directoryComp) && isLeftArrowKey) {
++                  expandChildren(comp);
++                  se.stop();
++                } else if (isLeftArrowKey && !Toggling.isOn(directoryComp)) {
++                  SelectorFind.ancestor(directoryComp.element, '.tox-tree--directory').each((parentDirElement) => {
++                    SelectorFind.child(parentDirElement, '.tox-tree--directory__label').each((parentDirLabelElement) => {
++                      directoryComp.getSystem().getByDom(parentDirLabelElement).each(Focusing.focus);
++                    });
++                  });
++                  se.stop();
++                }
++              });
++            });
++          }
++        })
++      ])
+     ])
+-
+   });
+ };
+ 
+-const renderDirectoryChildren = (children: Dialog.TreeItem[], onLeafAction: OnLeafAction, backstage: UiFactoryBackstage): SimpleSpec => {
+-  const computeChildren = (tabstopping: boolean) => children.map((item) => {
+-    return item.type === 'leaf' ? renderLeafLabel(item, onLeafAction, tabstopping, backstage) : renderDirectory(item, onLeafAction, tabstopping, backstage);
+-  });
++const renderDirectoryChildren = ({
++  children,
++  onLeafAction,
++  visible,
++  treeId,
++  backstage
++}: RenderDirectoryChildrenProps): SimpleSpec => {
+   return {
+     dom: {
+       tag: 'div',
+       classes: [ 'tox-tree--directory__children' ],
+     },
+-    components: computeChildren(false),
++    components: children.map((item) => {
++      return item.type === 'leaf' ?
++        renderLeafLabel({ leaf: item, onLeafAction, visible, treeId, backstage }) :
++        renderDirectory({ directory: item, onLeafAction, labelTabstopping: visible, treeId, backstage });
++    }),
+     behaviours: Behaviour.derive([
+-      Toggling.config({
+-        toggleClass: 'tox-trbtn--expanded',
+-        onToggled: (cmp, state) => {
+-          Replacing.set(cmp, computeChildren(state));
+-        }
++      Sliding.config({
++        dimension: {
++          property: 'height'
++        },
++        closedClass: 'tox-tree--directory__children--closed',
++        openClass: 'tox-tree--directory__children--open',
++        growingClass: 'tox-tree--directory__children--growing',
++        shrinkingClass: 'tox-tree--directory__children--shrinking',
+       }),
+       Replacing.config({})
+     ])
+   };
+ };
+ 
+-const renderDirectory = (dir: Dialog.Directory, onLeafAction: OnLeafAction, labelTabstopping: boolean, backstage: UiFactoryBackstage): SimpleSpec => {
+-  const children =
+-    renderDirectoryChildren(dir.children, onLeafAction, backstage);
++const renderDirectory = ({
++  directory,
++  onLeafAction,
++  labelTabstopping,
++  treeId,
++  backstage
++}: RenderDirectoryProps): SimpleSpec => {
++  const { children } = directory;
++  const computedChildrenComponents = (visible: boolean) =>
++    children.map((item) => {
++      return item.type === 'leaf' ?
++        renderLeafLabel({ leaf: item, onLeafAction, visible, treeId, backstage }) :
++        renderDirectory({ directory: item, onLeafAction, labelTabstopping: visible, treeId, backstage });
++    });
+   return ({
+     dom: {
+       tag: 'div',
+-      classes: [ `tox-tree--directory` ],
++      classes: [ 'tox-tree--directory' ],
+       attributes: {
+         role: 'treeitem'
+       }
+     },
+     components: [
+-      renderDirectoryLabel(dir, labelTabstopping, backstage),
+-      children
++      renderDirectoryLabel({ directory, visible: labelTabstopping, noChildren: directory.children.length === 0, backstage }),
++      renderDirectoryChildren({ children, onLeafAction, visible: false, treeId, backstage })
+     ],
+     behaviours: Behaviour.derive([
+       Toggling.config({
+-        aria: {
+-          mode: 'expanded',
+-        },
+-      })
++        ...( directory.children.length > 0 ? {
++          aria: {
++            mode: 'expanded',
++          }
++        } : {}),
++        toggleClass: 'tox-tree--directory--expanded',
++        onToggled: (comp, childrenVisible) => {
++          const childrenComp = comp.components()[1];
++          const newChildren = computedChildrenComponents(childrenVisible);
++          if (childrenVisible) {
++            Sliding.grow(childrenComp);
++          } else {
++            Sliding.shrink(childrenComp);
++          }
++          Replacing.set(childrenComp, newChildren);
++        }
++      }),
+     ])
+   });
+ };
+ 
++interface UpdateTreeSelectedItemEvent extends CustomEvent {
++  readonly value: string;
++}
++
+ const renderTree = (
+   spec: TreeSpec,
+   backstage: UiFactoryBackstage
+ ): SimpleSpec => {
+   const onLeafAction = spec.onLeafAction.getOr(Fun.noop);
++  const treeId = Id.generate('tree-id');
++  const children = spec.items.map((item) => {
++    return item.type === 'leaf' ?
++      renderLeafLabel({ leaf: item, onLeafAction, visible: true, treeId, backstage }) :
++      renderDirectory({ directory: item, onLeafAction, labelTabstopping: true, treeId, backstage });
++  });
+   return {
+     dom: {
+       tag: 'div',
+@@ -161,17 +320,13 @@ const renderTree = (
+         role: 'tree'
+       }
+     },
+-    components: spec.items.map((item) => {
+-      return item.type === 'leaf' ?
+-        renderLeafLabel(item, onLeafAction, true, backstage) :
+-        renderDirectory(item, onLeafAction, true, backstage);
+-    }),
++    components: children,
+     behaviours: Behaviour.derive([
+       Keying.config({
+         mode: 'flow',
+         selector: '.tox-tree--leaf__label--visible, .tox-tree--directory__label--visible',
+-        cycles: false
+-      })
++        cycles: false,
++      }),
+     ])
+   };
+ };

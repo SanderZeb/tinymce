@@ -1,0 +1,99 @@
+Running Oracle tests from configuration:
+  - modules/alloy/src/test/ts/browser/behaviour/ReceivingTest_oracle.ts
+  - modules/alloy/src/test/ts/browser/behaviour/ReplacingAndTogglingTest_oracle.ts
+  - modules/alloy/src/test/ts/browser/behaviour/TogglingAriaTest_oracle.ts
+  - modules/alloy/src/test/ts/browser/behaviour/keying/FlowKeyingAllowVerticalTest_oracle.ts
+  - modules/alloy/src/test/ts/browser/behaviour/keying/FlowKeyingTest_oracle.ts
+  - modules/alloy/src/test/ts/browser/behaviour/sliding/SlidingTest_oracle.ts
+  - modules/tinymce/src/themes/silver/test/ts/browser/editor/SilverDialogTreeTest_oracle.ts
+  - modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest_oracle.ts
+----------------------------------------
+Executing: yarn bedrock-auto -b firefox-headless  -f modules/alloy/src/test/ts/browser/behaviour/ReceivingTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/ReplacingAndTogglingTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/TogglingAriaTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/keying/FlowKeyingAllowVerticalTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/keying/FlowKeyingTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/sliding/SlidingTest_oracle.ts -f modules/tinymce/src/themes/silver/test/ts/browser/editor/SilverDialogTreeTest_oracle.ts -f modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest_oracle.ts --extraBrowserCapabilities='{"moz:firefoxOptions":{"args":["-headless"]}}'
+----------------------------------------
+yarn run v1.22.22
+$ /workdir/tinymce/node_modules/.bin/bedrock-auto -b firefox-headless -f modules/alloy/src/test/ts/browser/behaviour/ReceivingTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/ReplacingAndTogglingTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/TogglingAriaTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/keying/FlowKeyingAllowVerticalTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/keying/FlowKeyingTest_oracle.ts -f modules/alloy/src/test/ts/browser/behaviour/sliding/SlidingTest_oracle.ts -f modules/tinymce/src/themes/silver/test/ts/browser/editor/SilverDialogTreeTest_oracle.ts -f modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest_oracle.ts '--extraBrowserCapabilities={"moz:firefoxOptions":{"args":["-headless"]}}'
+bedrock-auto v13.3.0 starting...
+Compiling 8 tests...
+No local geckodriver for firefox. Searching system path...
+browser: 140.6.0 driver: 0.35.0
+browser debugger available at: http://localhost:9000
+
+Initial page has loaded ...
+
+[2K[1GCurrent test: ReceivingTest
+Session: 74463674, Status: RUNNING, Progress: 0/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: ReceivingTest
+Session: 74463674, Status: RUNNING, Progress: 1/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: Browser Test: behaviour.ReplacingAndTogglingTest
+Session: 74463674, Status: RUNNING, Progress: 1/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: Browser Test: behaviour.ReplacingAndTogglingTest
+Session: 74463674, Status: RUNNING, Progress: 2/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: TogglingAriaTest
+Session: 74463674, Status: RUNNING, Progress: 2/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: TogglingAriaTest
+Session: 74463674, Status: RUNNING, Progress: 3/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: Flow Keying Allow Vertical Test
+Session: 74463674, Status: RUNNING, Progress: 3/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: Flow Keying Allow Vertical Test
+Session: 74463674, Status: RUNNING, Progress: 4/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: SlidingTest
+Session: 74463674, Status: RUNNING, Progress: 4/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: SlidingTest
+Session: 74463674, Status: RUNNING, Progress: 5/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: browser.alloy.behaviour.keying.FlowKeyingTest / Testing Flow
+Session: 74463674, Status: RUNNING, Progress: 5/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: browser.alloy.behaviour.keying.FlowKeyingTest / Testing Flow
+Session: 74463674, Status: RUNNING, Progress: 6/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: browser.alloy.behaviour.keying.FlowKeyingTest / Testing Flow
+Session: 74463674, Status: RUNNING, Progress: 6/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: browser.alloy.behaviour.keying.FlowKeyingTest / Testing Flow
+Session: 74463674, Status: RUNNING, Progress: 7/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: browser.tinymce.themes.silver.editor.DialogTreeTest - TINY-9
+Session: 74463674, Status: RUNNING, Progress: 7/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: browser.tinymce.themes.silver.editor.DialogTreeTest - TINY-9
+Session: 74463674, Status: RUNNING, Progress: 8/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: headless.tinymce.themes.silver.tree.TreeTest - Check initial
+Session: 74463674, Status: RUNNING, Progress: 8/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: headless.tinymce.themes.silver.tree.TreeTest - Check initial
+Session: 74463674, Status: RUNNING, Progress: 9/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: headless.tinymce.themes.silver.tree.TreeTest - TINY-9614: Ba
+Session: 74463674, Status: RUNNING, Progress: 9/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: headless.tinymce.themes.silver.tree.TreeTest - TINY-9614: Ba
+Session: 74463674, Status: RUNNING, Progress: 10/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: headless.tinymce.themes.silver.tree.TreeTest - TINY-9640: Tr
+Session: 74463674, Status: RUNNING, Progress: 10/11, Failed: 0, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: headless.tinymce.themes.silver.tree.TreeTest - TINY-9640: Tr
+Session: 74463674, Status: RUNNING, Progress: 11/11, Failed: 1, Skipped: 0 ... 
+[0K[2A[2K[1GCurrent test: headless.tinymce.themes.silver.tree.TreeTest - TINY-9640: Tr
+Session: 74463674, Status: COMPLETE, Progress: 11/11, Failed: 1, Skipped: 0 ... 
+[0K-------------------------------------------------------------------------------
+Test failed: headless.tinymce.themes.silver.tree.TreeTest - TINY-9640: Tree is navigable with keyboard according to a11y recommendations from w3c (modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest_oracle.ts)
+Error: subdir label
+Expected focus: <div role="button" tabindex="-1" class="tox-tree--directory__label tox-trbtn tox-tree--directory__label--visible" data-alloy-tabstop="true"></div>
+Actual focus: <span role="treeitem" tabindex="-1" class="tox-tree--leaf__label tox-trbtn tox-tree--leaf__label--visible" data-alloy-tabstop="true"></span>
+
+Stack:
+    at __webpack_modules__</die (webpack://root/modules/katamari/src/main/ts/ephox/katamari/api/Fun.ts:58:10)
+    at isOn (webpack://root/modules/agar/src/main/ts/ephox/agar/api/FocusTools.ts:44:0)
+    at __webpack_modules__< (webpack://root/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest_oracle.ts:176:0)
+    at runExecFn (http://localhost:8000/runner/runner.js:4315:35)
+    at runExecFn (http://localhost:8000/runner/runner.js:4299:16)
+    at run (http://localhost:8000/runner/runner.js:4343:20)
+    at runWithCleanup (http://localhost:8000/runner/runner.js:4356:16)
+    at runWithTimeout (http://localhost:8000/runner/runner.js:4386:31)
+    at runWithTimeout (http://localhost:8000/runner/runner.js:4371:20)
+    at runTestWithRetry (http://localhost:8000/runner/runner.js:4512:91)
+    at runWithErrorCatcher (http://localhost:8000/runner/runner.js:4285:13)
+    at runWithErrorCatcher (http://localhost:8000/runner/runner.js:4275:16)
+    at runTestWithRetry (http://localhost:8000/runner/runner.js:4512:44)
+
+-------------------------------------------------------------------------------
+Some tests failed. See {scratch/TEST-bedrock-run.xml} for details.
+error Command failed with exit code 4.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+----------------------------------------
+Test execution complete
+JUnit XML generated at: /tmp/test_output_junit.xml
+Total tests: 11
+Exit code: 4
+⚠️ Some tests failed

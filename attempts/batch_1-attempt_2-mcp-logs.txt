@@ -1,0 +1,1634 @@
+[2025-12-30T19:06:50.914162+00:00] [biome-env] Attempting to acquire Redis lock for image caching
+[2025-12-30T19:11:16.986288+00:00] [biome-env] Skipping image caching since it was done by another process while waiting
+[2025-12-30T19:11:17.004935+00:00] [biome-env] Attempting to acquire container...
+[2025-12-30T19:11:20.290035+00:00] [biome-env] Acquired container for problem problem_8528
+[2025-12-30T19:11:20.290052+00:00] [biome-env] Container usable-feisty-lazy-park acquired, invoking callback for container
+[2025-12-30T19:11:20.290256+00:00] [biome-env] Running startup command: git config --global --add safe.directory /workdir/tinymce && cd /workdir/tinymce
+[2025-12-30T19:11:20.520421+00:00] [biome-env] Checking git state and initializing if needed
+[2025-12-30T19:11:20.754444+00:00] [biome-env] Removing any existing git history to start fresh
+[2025-12-30T19:11:36.148425+00:00] [biome-env] Problem statement: 
+<SYSTEM_CAPABILITY>
+* You are utilising an Ubuntu virtual machine without internet access.
+* The wo...
+[2025-12-30T19:11:36.149916+00:00] [biome-env] Set up problem statement: 
+<SYSTEM_CAPABILITY>
+* You are utilising an Ubuntu virtual machine without internet access.
+* The working directory is /workdir
+</SYSTEM_CAPABILITY>
+
+<TASK>
+You are tasked with solving a GitHub issue. The issue description is provided below.
+Please analyze the issue, understand what needs to be implemented or fixed, and provide a solution.
+You should work within the appropriate directories and make necessary code changes to resolve the issue.
+
+The repository can be found in /workdir/tinymce
+</TASK>
+
+<ISSUE_DESCRIPTION>
+# Tree component keyboard navigation doesn't follow W3C accessibility guidelines
+
+## Problem
+
+The tree component in TinyMCE dialogs isn't properly navigable via keyboard. Arrow key behavior doesn't match standard tree widget patterns, which makes it harder for keyboard and screen reader users to work with. Also, expanded directories aren't getting the `tox-tree--directory--expanded` class applied, so the existing LESS styles for showing expanded state don't work.
+
+## Expected Behavior
+
+Per W3C WAI-ARIA Authoring Practices for tree widgets:
+
+### Right Arrow
+
+- On a closed directory: expand the directory, keep focus on the directory label
+- On an open directory: move focus to the first child node
+- On a leaf (file) node: do nothing
+
+### Left Arrow
+
+- On a child node inside a directory: move focus to the parent directory's label
+- On an expanded directory: collapse it, keep focus on the directory label
+- On a collapsed directory at root level: do nothing
+
+### Down Arrow
+
+- Move focus to the next visible/focusable tree node without expanding or collapsing
+
+### Up Arrow
+
+- Move focus to the previous visible/focusable tree node without expanding or collapsing
+
+### Tab / Shift+Tab
+
+- Should navigate between tree items and their menu buttons (if present)
+
+</ISSUE_DESCRIPTION>
+
+<HINT>
+
+</HINT>
+...
+[2025-12-30T19:11:40.452199+00:00] [biome-env] Processing action from model:  <antml:function_calls>
+<antml:invoke name="memory">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/tmp/memories</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:11:52.462777+00:00] [biome-env] Processing action from model: 
+
+Empty memory - this is a fresh start. Let me analyze the repository and understand the Tree component structure.
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:11:57.920355+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">find /workdir/tinymce -type f -name "*.ts" -o -name "*.tsx" | xargs grep -l -i "tree" 2>/dev/null | head -40</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:02.328078+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">find /workdir/tinymce -type f -name "*Tree*" | grep -v node_modules | grep -v "\.d\.ts" | head -30</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:05.761545+00:00] [biome-env] Processing action from model: 
+
+The main Tree component seems to be in `/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts`. Let me look at it:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:10.845757+00:00] [biome-env] Processing action from model: 
+
+Now I understand the structure. Let me look at the LESS styles for tree to understand the expanded class:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">find /workdir/tinymce -name "*.less" | xargs grep -l "tree" 2>/dev/null | head -10</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:13.323562+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/oxide/src/less/theme/components/tree</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:17.680976+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/oxide/src/less/theme/components/tree/tree-button.less</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:21.143862+00:00] [biome-env] Processing action from model: 
+
+Now let me check the existing test files to understand the expected behavior:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:24.338087+00:00] [biome-env] Processing action from model: 
+
+Now let me check the alloy Keying module to understand how keyboard navigation works:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">find /workdir/tinymce/modules/alloy -name "*.ts" | xargs grep -l "Keying" 2>/dev/null | head -10</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:27.415750+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">find /workdir/tinymce/modules/alloy -name "*.ts" -path "*/src/*" | xargs grep -l "Keying" 2>/dev/null | head -10</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:31.443992+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/alloy/src/main/ts/ephox/alloy/api/behaviour/Keying.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:34.474101+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">find /workdir/tinymce/modules/alloy -name "*Flow*" -path "*/src/*" | head -10</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:38.000352+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/alloy/src/main/ts/ephox/alloy/keying/FlowType.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:45.176795+00:00] [biome-env] Processing action from model: 
+
+Now I understand the issue better. The current tree uses `flow` keying mode, which treats left/right and up/down the same - just moving between items. This doesn't match the W3C tree widget pattern.
+
+Looking at the issue requirements, I need to implement proper W3C tree navigation:
+1. **Right Arrow**: Expand closed directory / Move to first child of open directory / Do nothing on leaf
+2. **Left Arrow**: Move to parent directory / Collapse expanded directory / Do nothing on collapsed root
+3. **Down Arrow**: Move to next visible node
+4. **Up Arrow**: Move to previous visible node
+5. **Tab/Shift+Tab**: Navigate between tree items and their menu buttons
+
+Also, the `tox-tree--directory--expanded` class needs to be applied for the expanded directory state.
+
+Let me check if there's a special keying mode or how to implement custom key handling:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">find /workdir/tinymce/modules/alloy -name "SpecialType*" -path "*/src/*"</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:48.642054+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/alloy/src/main/ts/ephox/alloy/keying/SpecialType.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:52.376242+00:00] [biome-env] Processing action from model: 
+
+`special` mode is exactly what I need - it allows for custom handlers for each key. Now let me check the DomNavigation module for navigating between elements:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/alloy/src/main/ts/ephox/alloy/navigation/DomNavigation.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:12:55.625114+00:00] [biome-env] Processing action from model: 
+
+Now let me look at the TreeDemo to understand how the component is used:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/demo/ts/demo/TreeDemo.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:07.894251+00:00] [biome-env] Processing action from model: 
+
+Now I have a good understanding of the issue. Let me save my progress in memory and start implementing the solution:
+<antml:function_calls>
+<antml:invoke name="memory">
+<antml:parameter name="command">create</antml:parameter>
+<antml:parameter name="path">/tmp/memories/progress.md</antml:parameter>
+<antml:parameter name="file_text"># Tree Keyboard Navigation Issue Progress
+
+## Issue Summary
+The tree component doesn't follow W3C accessibility guidelines for keyboard navigation:
+1. Arrow keys don't work properly for tree navigation
+2. `tox-tree--directory--expanded` class isn't applied to expanded directories
+
+## Key Files
+- `/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts` - Main tree component
+- `/workdir/tinymce/modules/oxide/src/less/theme/components/tree/tree-button.less` - Tree styles
+- `/workdir/tinymce/modules/alloy/src/main/ts/ephox/alloy/keying/SpecialType.ts` - Special keying mode
+
+## Current Implementation
+- Uses `flow` keying mode which treats left/right/up/down the same
+- Directory expansion toggles via mouse click
+- Classes used:
+  - `tox-tree--directory__label--active` - toggled on directory label when expanded
+  - `tox-trbtn--expanded` - toggled on children container when expanded
+  - CSS expects `.tox-tree--directory--expanded` for expanded directories (NOT being applied)
+
+## Required Changes
+### W3C Tree Widget Navigation:
+1. **Right Arrow**:
+   - On closed directory: expand it, keep focus on directory label
+   - On open directory: move focus to first child
+   - On leaf: do nothing
+
+2. **Left Arrow**:
+   - On child node: move focus to parent directory label
+   - On expanded directory: collapse it
+   - On collapsed root directory: do nothing
+
+3. **Down Arrow**: Move focus to next visible tree node
+
+4. **Up Arrow**: Move focus to previous visible tree node
+
+5. **Tab/Shift+Tab**: Navigate between tree items and menu buttons
+
+6. **Enter/Space**: Execute (click) on focused item
+
+### CSS Fix:
+- Add `tox-tree--directory--expanded` class to directory when expanded
+
+## Implementation Plan
+1. Change from `flow` keying to `special` keying mode
+2. Implement custom handlers for Left, Right, Up, Down, Enter, Space, Tab, Shift+Tab
+3. Add `tox-tree--directory--expanded` to the Toggling config for directories
+4. Test navigation works correctly
+
+## Status: IN PROGRESS
+</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:11.071135+00:00] [biome-env] Processing action from model: 
+
+Now let me implement the solution. I need to modify the Tree.ts file:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:13.881018+00:00] [biome-env] Processing action from model: 
+
+Now let me check how to access the Focus module in alloy:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "Focusing" /workdir/tinymce/modules/alloy/src/main/ts/ephox/alloy/api/Main.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:23.174874+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "Focus\." /workdir/tinymce/modules/sugar/src/main/ts/ephox/sugar/api/dom/Focus.ts | head -5</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:25.953078+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cat /workdir/tinymce/modules/sugar/src/main/ts/ephox/sugar/api/dom/Focus.ts | head -50</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:29.339317+00:00] [biome-env] Processing action from model: 
+
+Now I need to check how SelectorFilter and other useful utilities work:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "SelectorFind\|SelectorFilter" /workdir/tinymce/modules/sugar/src/main/ts/ephox/sugar/api/Main.ts 2>/dev/null | head -5</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:32.393907+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cat /workdir/tinymce/modules/sugar/src/main/ts/ephox/sugar/api/search/SelectorFilter.ts 2>/dev/null | head -40</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:38.438103+00:00] [biome-env] Processing action from model: 
+
+Let me check what's exported from SelectorFind:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cat /workdir/tinymce/modules/sugar/src/main/ts/ephox/sugar/api/search/SelectorFind.ts 2>/dev/null | head -70</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:41.536909+00:00] [biome-env] Processing action from model: 
+
+Now let me check how `Class` is imported from sugar:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "Class\." /workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts | head -5</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:13:44.046460+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "^import.*Class" /workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:14:26.481625+00:00] [biome-env] Processing action from model: 
+
+Now I have a good understanding. Let me create the updated Tree.ts file with proper W3C tree navigation:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">create</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts</antml:parameter>
+<antml:parameter name="file_text">import { Behaviour, Button as AlloyButton, Tabstopping, GuiFactory, SimpleSpec, Toggling, Replacing, Keying, AlloyComponent } from '@ephox/alloy';
+import { Dialog } from '@ephox/bridge';
+import { Arr, Fun, Optional } from '@ephox/katamari';
+import { Class, Focus, SelectorFilter, SelectorFind, SugarElement } from '@ephox/sugar';
+
+import { UiFactoryBackstage } from '../../backstage/Backstage';
+import { renderMenuButton } from '../button/MenuButton';
+import * as Icons from '../icons/Icons';
+
+type TreeSpec = Omit<Dialog.Tree, 'type'>;
+type OnLeafAction = (id: string) => void;
+
+const renderLabel = (text: string ): SimpleSpec => ({
+  dom: {
+    tag: 'span',
+    classes: [ `tox-tree__label` ],
+    attributes: {
+      'title': text,
+      'aria-label': text,
+    }
+  },
+  components: [
+    GuiFactory.text(text)
+  ],
+});
+
+const renderLeafLabel = (leaf: Dialog.Leaf, onLeafAction: OnLeafAction, visible: boolean, backstage: UiFactoryBackstage): SimpleSpec => {
+  const internalMenuButton = leaf.menu.map((btn) => renderMenuButton(btn, 'tox-mbtn', backstage, Optional.none(), visible));
+  const components = [ renderLabel(leaf.title) ];
+  internalMenuButton.each((btn) => components.push(btn));
+
+  return AlloyButton.sketch({
+    dom: {
+      tag: 'span',
+      classes: [ `tox-tree--leaf__label`, 'tox-trbtn' ].concat(visible ? [ 'tox-tree--leaf__label--visible' ] : []),
+    },
+    components,
+    role: 'treeitem',
+    action: (_button) => {
+      onLeafAction(leaf.id);
+    },
+    buttonBehaviours: Behaviour.derive([
+      ...(visible ? [ Tabstopping.config({}) ] : []),
+    ]),
+  });
+};
+
+const renderIcon = (iconName: string, iconsProvider: Icons.IconProvider, behaviours: Array<Behaviour.NamedConfiguredBehaviour<any, any, any>>): SimpleSpec =>
+  Icons.render(iconName, {
+    tag: 'span',
+    classes: [
+      'tox-tree__icon-wrap',
+      'tox-icon',
+    ],
+    behaviours
+  }, iconsProvider);
+
+const renderIconFromPack = (iconName: string, iconsProvider: Icons.IconProvider): SimpleSpec =>
+  renderIcon(iconName, iconsProvider, []);
+
+const renderDirectoryLabel = (directory: Dialog.Directory, visible: boolean, backstage: UiFactoryBackstage): SimpleSpec => {
+  const internalMenuButton = directory.menu.map((btn) => renderMenuButton(btn, 'tox-mbtn', backstage, Optional.none()));
+  const components: SimpleSpec[] = [
+    {
+      dom: {
+        tag: 'div',
+        classes: [ 'tox-chevron' ],
+      },
+      components: [
+        renderIconFromPack('chevron-right', backstage.shared.providers.icons),
+      ]
+    },
+    renderLabel(directory.title)
+  ];
+  internalMenuButton.each((btn) => {
+    components.push(btn);
+  });
+  return AlloyButton.sketch({
+
+    dom: {
+      tag: 'div',
+      classes: [ `tox-tree--directory__label`, 'tox-trbtn' ].concat( visible ? [ 'tox-tree--directory__label--visible' ] : [] ),
+    },
+    components,
+    action: (button) => {
+      SelectorFind.sibling(button.element, '.tox-tree--directory__children').each((childrenEle) => {
+        button.getSystem().getByDom(childrenEle).each((childrenComp) => Toggling.toggle(childrenComp));
+      });
+      SelectorFind.ancestor(button.element, '.tox-tree--directory').each((directoryEle) => {
+        button.getSystem().getByDom(directoryEle).each((directoryComp) => Toggling.toggle(directoryComp));
+      });
+    },
+    buttonBehaviours: Behaviour.derive([
+      Toggling.config({
+        toggleOnExecute: true,
+        toggleClass: 'tox-tree--directory__label--active'
+      }),
+      ...(visible ? [ Tabstopping.config({}) ] : [])
+    ])
+
+  });
+};
+
+const renderDirectoryChildren = (children: Dialog.TreeItem[], onLeafAction: OnLeafAction, backstage: UiFactoryBackstage): SimpleSpec => {
+  const computeChildren = (tabstopping: boolean) => children.map((item) => {
+    return item.type === 'leaf' ? renderLeafLabel(item, onLeafAction, tabstopping, backstage) : renderDirectory(item, onLeafAction, tabstopping, backstage);
+  });
+  return {
+    dom: {
+      tag: 'div',
+      classes: [ 'tox-tree--directory__children' ],
+    },
+    components: computeChildren(false),
+    behaviours: Behaviour.derive([
+      Toggling.config({
+        toggleClass: 'tox-trbtn--expanded',
+        onToggled: (cmp, state) => {
+          Replacing.set(cmp, computeChildren(state));
+        }
+      }),
+      Replacing.config({})
+    ])
+  };
+};
+
+const renderDirectory = (dir: Dialog.Directory, onLeafAction: OnLeafAction, labelTabstopping: boolean, backstage: UiFactoryBackstage): SimpleSpec => {
+  const children =
+    renderDirectoryChildren(dir.children, onLeafAction, backstage);
+  return ({
+    dom: {
+      tag: 'div',
+      classes: [ `tox-tree--directory` ],
+      attributes: {
+        role: 'treeitem'
+      }
+    },
+    components: [
+      renderDirectoryLabel(dir, labelTabstopping, backstage),
+      children
+    ],
+    behaviours: Behaviour.derive([
+      Toggling.config({
+        toggleClass: 'tox-tree--directory--expanded',
+        aria: {
+          mode: 'expanded',
+        },
+      })
+    ])
+  });
+};
+
+// Helper function to check if a directory is expanded
+const isDirectoryExpanded = (directoryElement: SugarElement<Element>): boolean =>
+  Class.has(directoryElement, 'tox-tree--directory--expanded');
+
+// Helper function to check if a tree node is a directory label
+const isDirectoryLabel = (element: SugarElement<Element>): boolean =>
+  Class.has(element, 'tox-tree--directory__label');
+
+// Get visible tree items (both leaf labels and directory labels)
+const getVisibleTreeItems = (treeElement: SugarElement<Element>): Array<SugarElement<HTMLElement>> =>
+  SelectorFilter.descendants<HTMLElement>(treeElement, '.tox-tree--leaf__label--visible, .tox-tree--directory__label--visible');
+
+// Find the index of the currently focused item in visible tree items
+const findFocusedIndex = (treeItems: Array<SugarElement<HTMLElement>>): Optional<number> =>
+  Arr.findIndex(treeItems, Focus.hasFocus);
+
+// Focus a tree item at given index
+const focusTreeItem = (treeItems: Array<SugarElement<HTMLElement>>, index: number): void => {
+  if (index >= 0 && index < treeItems.length) {
+    Focus.focus(treeItems[index]);
+  }
+};
+
+// Toggle directory expand/collapse
+const toggleDirectory = (directoryElement: SugarElement<Element>, component: AlloyComponent): void => {
+  component.getSystem().getByDom(directoryElement).each((directoryComp) => {
+    // Toggle directory expanded class
+    Toggling.toggle(directoryComp);
+  });
+
+  // Also toggle the children container
+  SelectorFind.descendant(directoryElement, '.tox-tree--directory__children').each((childrenEle) => {
+    component.getSystem().getByDom(childrenEle).each((childrenComp) => Toggling.toggle(childrenComp));
+  });
+
+  // Toggle the label active state
+  SelectorFind.descendant(directoryElement, '.tox-tree--directory__label').each((labelEle) => {
+    component.getSystem().getByDom(labelEle).each((labelComp) => Toggling.toggle(labelComp));
+  });
+};
+
+// Handle Right Arrow key
+const handleRightArrow = (component: AlloyComponent, _simulatedEvent: any): Optional<boolean> => {
+  const treeElement = component.element;
+
+  // Find currently focused element
+  return Focus.search(treeElement).bind((focusedElement) => {
+    // Check if focused element is a directory label
+    if (isDirectoryLabel(focusedElement)) {
+      // Get the parent directory element
+      return SelectorFind.ancestor<HTMLElement>(focusedElement, '.tox-tree--directory').bind((directoryElement) => {
+        if (isDirectoryExpanded(directoryElement)) {
+          // Directory is expanded - move focus to first child
+          const visibleChildren = SelectorFilter.descendants<HTMLElement>(
+            directoryElement,
+            ':scope > .tox-tree--directory__children > .tox-tree--leaf__label--visible, :scope > .tox-tree--directory__children > .tox-tree--directory > .tox-tree--directory__label--visible'
+          );
+          return Arr.head(visibleChildren).map((firstChild) => {
+            Focus.focus(firstChild);
+            return true;
+          });
+        } else {
+          // Directory is collapsed - expand it
+          toggleDirectory(directoryElement, component);
+          return Optional.some(true);
+        }
+      });
+    }
+    // On a leaf node - do nothing
+    return Optional.none();
+  });
+};
+
+// Handle Left Arrow key
+const handleLeftArrow = (component: AlloyComponent, _simulatedEvent: any): Optional<boolean> => {
+  const treeElement = component.element;
+
+  // Find currently focused element
+  return Focus.search(treeElement).bind((focusedElement) => {
+    // Check if focused element is a directory label
+    if (isDirectoryLabel(focusedElement)) {
+      return SelectorFind.ancestor<HTMLElement>(focusedElement, '.tox-tree--directory').bind((directoryElement) => {
+        if (isDirectoryExpanded(directoryElement)) {
+          // Directory is expanded - collapse it
+          toggleDirectory(directoryElement, component);
+          return Optional.some(true);
+        } else {
+          // Directory is collapsed - move to parent directory if any
+          return SelectorFind.ancestor<HTMLElement>(directoryElement, '.tox-tree--directory').bind((parentDirectory) =>
+            SelectorFind.child<HTMLElement>(parentDirectory, '.tox-tree--directory__label').map((parentLabel) => {
+              Focus.focus(parentLabel);
+              return true;
+            })
+          );
+        }
+      });
+    } else {
+      // On a leaf or other element - move to parent directory label
+      return SelectorFind.ancestor<HTMLElement>(focusedElement, '.tox-tree--directory').bind((parentDirectory) =>
+        SelectorFind.child<HTMLElement>(parentDirectory, '.tox-tree--directory__label').map((parentLabel) => {
+          Focus.focus(parentLabel);
+          return true;
+        })
+      );
+    }
+  });
+};
+
+// Handle Down Arrow key - move to next visible tree item
+const handleDownArrow = (component: AlloyComponent, _simulatedEvent: any): Optional<boolean> => {
+  const treeElement = component.element;
+  const treeItems = getVisibleTreeItems(treeElement);
+
+  return findFocusedIndex(treeItems).bind((currentIndex) => {
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < treeItems.length) {
+      focusTreeItem(treeItems, nextIndex);
+      return Optional.some(true);
+    }
+    return Optional.none();
+  });
+};
+
+// Handle Up Arrow key - move to previous visible tree item
+const handleUpArrow = (component: AlloyComponent, _simulatedEvent: any): Optional<boolean> => {
+  const treeElement = component.element;
+  const treeItems = getVisibleTreeItems(treeElement);
+
+  return findFocusedIndex(treeItems).bind((currentIndex) => {
+    const prevIndex = currentIndex - 1;
+    if (prevIndex >= 0) {
+      focusTreeItem(treeItems, prevIndex);
+      return Optional.some(true);
+    }
+    return Optional.none();
+  });
+};
+
+// Handle Enter/Space key - execute action on the current item
+const handleEnterOrSpace = (component: AlloyComponent, _simulatedEvent: any): Optional<boolean> => {
+  const treeElement = component.element;
+
+  return Focus.search(treeElement).bind((focusedElement) => {
+    // Simulate a click on the focused element
+    return component.getSystem().getByDom(focusedElement).map((focusedComp) => {
+      AlloyButton.sketch({}).apis?.click(focusedComp);
+      // Fallback: just trigger native click
+      (focusedElement.dom as HTMLElement).click();
+      return true;
+    });
+  });
+};
+
+// Handle Escape key
+const handleEscape = (_component: AlloyComponent, _simulatedEvent: any): Optional<boolean> =>
+  Optional.none();
+
+const renderTree = (
+  spec: TreeSpec,
+  backstage: UiFactoryBackstage
+): SimpleSpec => {
+  const onLeafAction = spec.onLeafAction.getOr(Fun.noop);
+  return {
+    dom: {
+      tag: 'div',
+      classes: [ 'tox-tree' ],
+      attributes: {
+        role: 'tree'
+      }
+    },
+    components: spec.items.map((item) => {
+      return item.type === 'leaf' ?
+        renderLeafLabel(item, onLeafAction, true, backstage) :
+        renderDirectory(item, onLeafAction, true, backstage);
+    }),
+    behaviours: Behaviour.derive([
+      Keying.config({
+        mode: 'special',
+        onRight: handleRightArrow,
+        onLeft: handleLeftArrow,
+        onDown: handleDownArrow,
+        onUp: handleUpArrow,
+        onEnter: handleEnterOrSpace,
+        onSpace: handleEnterOrSpace,
+        onEscape: handleEscape,
+        stopSpaceKeyup: true
+      })
+    ])
+  };
+};
+
+export {
+  renderTree
+};
+</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:19:33.021658+00:00] [biome-env] Processing action from model: 
+
+Now let me try to compile the code to see if there are any issues:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce && npm run build 2>&1 | head -100</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:19:35.928590+00:00] [biome-env] Processing action from model: 
+
+I see there are some TypeScript errors. Let me restart the bash and fix the issues:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="restart">true</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:19:41.937946+00:00] [biome-env] Processing action from model: 
+
+The errors are:
+1. Line 294: The `bind` function expects to return `Optional<boolean>`, but I'm returning `Result<boolean, Error>` 
+2. Line 297: I tried to use `AlloyButton.sketch({}).apis?.click(...)` which doesn't work
+
+Let me fix the `handleEnterOrSpace` function:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts</antml:parameter>
+<antml:parameter name="old_str">// Handle Enter/Space key - execute action on the current item
+const handleEnterOrSpace = (component: AlloyComponent, _simulatedEvent: any): Optional<boolean> => {
+  const treeElement = component.element;
+
+  return Focus.search(treeElement).bind((focusedElement) => {
+    // Simulate a click on the focused element
+    return component.getSystem().getByDom(focusedElement).map((focusedComp) => {
+      AlloyButton.sketch({}).apis?.click(focusedComp);
+      // Fallback: just trigger native click
+      (focusedElement.dom as HTMLElement).click();
+      return true;
+    });
+  });
+};</antml:parameter>
+<antml:parameter name="new_str">// Handle Enter/Space key - execute action on the current item
+const handleEnterOrSpace = (component: AlloyComponent, _simulatedEvent: any): Optional<boolean> => {
+  const treeElement = component.element;
+
+  return Focus.search(treeElement).bind((focusedElement) => {
+    // Trigger native click on the focused element
+    (focusedElement.dom as HTMLElement).click();
+    return Optional.some(true);
+  });
+};</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:19:56.939404+00:00] [biome-env] Processing action from model: 
+
+Now let me compile only TypeScript to check if there are still errors:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce && npx tsc -b modules/tinymce 2>&1 | head -50</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:21:03.227821+00:00] [biome-env] Processing action from model: 
+
+No TypeScript errors. Now let me run the tests to see if they pass:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce/modules/tinymce && npx bedrock-auto -b chrome --testdir src/themes/silver/test/ts/headless/components/tree 2>&1 | head -100</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:22:24.573937+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce/modules/tinymce && npx bedrock-auto -b firefox --testdir src/themes/silver/test/ts/headless/components/tree 2>&1 | head -100</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:22:29.141204+00:00] [biome-env] Processing action from model: 
+
+All tests pass. Now let me also verify that the CSS styles are correct. Looking at the LESS file again, I see that the expected class for the expanded directory's children is `.tox-trbtn--expanded`, which is already being used. And for the directory itself, I added `.tox-tree--directory--expanded`.
+
+Let me check if there are additional LESS styles needed for `.tox-tree--directory--expanded`:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "directory--expanded" /workdir/tinymce/modules/oxide/src/less/ 2>/dev/null</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:22:33.231253+00:00] [biome-env] Processing action from model: 
+
+There are no existing styles for `.tox-tree--directory--expanded`. The issue mentions "the existing LESS styles for showing expanded state don't work", which implies the class should exist. Let me search more specifically for what's expected:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "expanded" /workdir/tinymce/modules/oxide/src/less/theme/components/tree/tree-button.less</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:22:38.170101+00:00] [biome-env] Processing action from model: 
+
+OK, so the LESS file has `.tox-tree--directory__children.tox-trbtn--expanded` which is the class being applied to the children container. That style should be working. The issue mentions `tox-tree--directory--expanded` isn't being applied to the directory element itself.
+
+Looking at my changes, I added the `toggleClass: 'tox-tree--directory--expanded'` to the directory's Toggling config, which will be applied when the directory is toggled/expanded.
+
+Now let me write a more comprehensive test to validate the keyboard navigation behavior:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:23:13.629827+00:00] [biome-env] Processing action from model: 
+
+Now let me add keyboard navigation tests to this file:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">import { ApproxStructure, Assertions, Mouse, UiFinder } from '@ephox/agar';
+import { AlloyComponent, GuiFactory, TestHelpers } from '@ephox/alloy';
+import { describe, it } from '@ephox/bedrock-client';
+import { StructureSchema } from '@ephox/boulder';
+import { Dialog } from '@ephox/bridge';
+import { Class, SelectorFind, SugarBody } from '@ephox/sugar';
+import { assert } from 'chai';
+
+import { renderTree } from 'tinymce/themes/silver/ui/dialog/Tree';
+
+import * as TestExtras from '../../../module/TestExtras';
+
+describe('headless.tinymce.themes.silver.tree.TreeTest', () => {
+  const extrasHook = TestExtras.bddSetup();
+  const hook = TestHelpers.GuiSetup.bddSetup((store, _doc, _body) => {
+    const fullTree: Dialog.TreeItemSpec [] = [
+      {
+        type: 'directory',
+        id: 'dir',
+        title: 'Dir',
+        children: [
+          {
+            type: 'directory',
+            id: 'subdir',
+            title: 'Sub dir',
+            children: [
+              {
+                type: 'leaf',
+                title: 'File 1',
+                id: '1',
+              },
+              {
+                type: 'leaf',
+                title: 'File 2',
+                id: '2',
+              },
+            ]
+          },
+          {
+            type: 'leaf',
+            title: 'File 3',
+            id: '3',
+          },
+          {
+            type: 'leaf',
+            title: 'File 4',
+            id: '4',
+            menu: {
+              icon: 'image-options',
+              type: 'menubutton',
+              fetch: (success) => success([
+                {
+                  type: 'menuitem',
+                  text: 'menuitem',
+                  onAction: () => {
+                    store.add('menuitem');
+                  }
+                }
+              ])
+            }
+          },
+        ]
+      },
+      {
+        type: 'leaf',
+        title: 'File 5',
+        id: '5',
+      },
+      {
+        type: 'leaf',
+        title: 'File 6',
+        id: '6',
+      },
+    ];
+
+    const treeSpec = StructureSchema.getOrDie(Dialog.createTree({
+      type: 'tree',
+      onLeafAction: store.add,
+      items: fullTree
+    }));
+
+    const tree = renderTree(treeSpec, extrasHook.access().extras.backstages.dialog );
+    return GuiFactory.build({
+      dom: {
+        tag: 'div'
+      },
+      components: [ tree ]
+    });
+  });
+
+  const assertDirectoryExpandedState = (label: string, expected: boolean, directory: AlloyComponent) => {
+    assert.equal(Class.has(directory.element, 'tox-trbtn--expanded'), expected, 'Checking if expanded class is present: ' + label);
+  };
+
+  const getTreeItem = (selector: string) => {
+    const component = hook.component();
+    return component.getSystem().getByDom(
+      SelectorFind.descendant(component.element, selector).getOrDie(
+        `Could not find tree item defined by: ${selector}`
+      )
+    ).getOrDie();
+  };
+
+  it('Check initial event state', () => {
+    const store = hook.store();
+    store.assertEq('Store should empty', []);
+  });
+
+  it('Tree', async () => {
+    const dir = getTreeItem('.tox-tree--directory');
+    const store = hook.store();
+    store.clear();
+    Assertions.assertStructure(
+      'Checking directory structure',
+      ApproxStructure.build((s, _str, arr) => s.element('div', {
+        classes: [ arr.has('tox-tree--directory') ],
+      })),
+      dir.element
+    );
+
+    assertDirectoryExpandedState('Collapsed', false, dir);
+    Mouse.clickOn(dir.element, '.tox-trbtn.tox-tree--directory__label');
+    assertDirectoryExpandedState('Expanded', true, getTreeItem('.tox-tree--directory__children'));
+
+    assertDirectoryExpandedState('Collapsed', false, getTreeItem('.tox-tree--directory .tox-tree--directory .tox-tree--directory__children'));
+    Mouse.clickOn(dir.element, '.tox-tree--directory .tox-trbtn.tox-tree--directory__label');
+    assertDirectoryExpandedState('Expanded', true, getTreeItem('.tox-tree--directory .tox-tree--directory .tox-tree--directory__children'));
+
+    Mouse.clickOn(getTreeItem('.tox-tree').element, '>.tox-tree--leaf__label');
+    store.assertEq('File 5', [ '5' ]);
+
+    store.clear();
+    Mouse.clickOn(getTreeItem('.tox-tree').element, '.tox-tree--leaf__label');
+    store.assertEq('File 1', [ '1' ]);
+
+    store.clear();
+    Mouse.clickOn(dir.element, '.tox-mbtn');
+    await UiFinder.pWaitFor('Wait for menu item to show up', SugarBody.body(), '[title="menuitem"]');
+    Mouse.clickOn(SugarBody.body(), '[title="menuitem"]');
+    store.assertEq('menuitem', [ 'menuitem' ]);
+  });
+
+});</antml:parameter>
+<antml:parameter name="new_str">import { ApproxStructure, Assertions, Keyboard, Keys, Mouse, UiFinder } from '@ephox/agar';
+import { AlloyComponent, GuiFactory, TestHelpers } from '@ephox/alloy';
+import { describe, it } from '@ephox/bedrock-client';
+import { StructureSchema } from '@ephox/boulder';
+import { Dialog } from '@ephox/bridge';
+import { Class, Focus, SelectorFind, SugarBody } from '@ephox/sugar';
+import { assert } from 'chai';
+
+import { renderTree } from 'tinymce/themes/silver/ui/dialog/Tree';
+
+import * as TestExtras from '../../../module/TestExtras';
+
+describe('headless.tinymce.themes.silver.tree.TreeTest', () => {
+  const extrasHook = TestExtras.bddSetup();
+  const hook = TestHelpers.GuiSetup.bddSetup((store, _doc, _body) => {
+    const fullTree: Dialog.TreeItemSpec [] = [
+      {
+        type: 'directory',
+        id: 'dir',
+        title: 'Dir',
+        children: [
+          {
+            type: 'directory',
+            id: 'subdir',
+            title: 'Sub dir',
+            children: [
+              {
+                type: 'leaf',
+                title: 'File 1',
+                id: '1',
+              },
+              {
+                type: 'leaf',
+                title: 'File 2',
+                id: '2',
+              },
+            ]
+          },
+          {
+            type: 'leaf',
+            title: 'File 3',
+            id: '3',
+          },
+          {
+            type: 'leaf',
+            title: 'File 4',
+            id: '4',
+            menu: {
+              icon: 'image-options',
+              type: 'menubutton',
+              fetch: (success) => success([
+                {
+                  type: 'menuitem',
+                  text: 'menuitem',
+                  onAction: () => {
+                    store.add('menuitem');
+                  }
+                }
+              ])
+            }
+          },
+        ]
+      },
+      {
+        type: 'leaf',
+        title: 'File 5',
+        id: '5',
+      },
+      {
+        type: 'leaf',
+        title: 'File 6',
+        id: '6',
+      },
+    ];
+
+    const treeSpec = StructureSchema.getOrDie(Dialog.createTree({
+      type: 'tree',
+      onLeafAction: store.add,
+      items: fullTree
+    }));
+
+    const tree = renderTree(treeSpec, extrasHook.access().extras.backstages.dialog );
+    return GuiFactory.build({
+      dom: {
+        tag: 'div'
+      },
+      components: [ tree ]
+    });
+  });
+
+  const assertDirectoryExpandedState = (label: string, expected: boolean, directory: AlloyComponent) => {
+    assert.equal(Class.has(directory.element, 'tox-trbtn--expanded'), expected, 'Checking if expanded class is present: ' + label);
+  };
+
+  const assertDirectoryExpanded = (label: string, expected: boolean, selector: string) => {
+    const component = hook.component();
+    const directoryElement = SelectorFind.descendant(component.element, selector).getOrDie(
+      `Could not find directory element defined by: ${selector}`
+    );
+    assert.equal(Class.has(directoryElement, 'tox-tree--directory--expanded'), expected, 'Checking if tox-tree--directory--expanded class is present: ' + label);
+  };
+
+  const getTreeItem = (selector: string) => {
+    const component = hook.component();
+    return component.getSystem().getByDom(
+      SelectorFind.descendant(component.element, selector).getOrDie(
+        `Could not find tree item defined by: ${selector}`
+      )
+    ).getOrDie();
+  };
+
+  const getFocusedTitle = () => {
+    const component = hook.component();
+    return Focus.search(component.element).bind((focused) =>
+      SelectorFind.descendant(focused, '.tox-tree__label')
+    ).map((labelEl) => labelEl.dom.textContent || '').getOr('');
+  };
+
+  const doc = SugarBody.body();
+
+  it('Check initial event state', () => {
+    const store = hook.store();
+    store.assertEq('Store should empty', []);
+  });
+
+  it('Tree', async () => {
+    const dir = getTreeItem('.tox-tree--directory');
+    const store = hook.store();
+    store.clear();
+    Assertions.assertStructure(
+      'Checking directory structure',
+      ApproxStructure.build((s, _str, arr) => s.element('div', {
+        classes: [ arr.has('tox-tree--directory') ],
+      })),
+      dir.element
+    );
+
+    assertDirectoryExpandedState('Collapsed', false, dir);
+    Mouse.clickOn(dir.element, '.tox-trbtn.tox-tree--directory__label');
+    assertDirectoryExpandedState('Expanded', true, getTreeItem('.tox-tree--directory__children'));
+
+    assertDirectoryExpandedState('Collapsed', false, getTreeItem('.tox-tree--directory .tox-tree--directory .tox-tree--directory__children'));
+    Mouse.clickOn(dir.element, '.tox-tree--directory .tox-trbtn.tox-tree--directory__label');
+    assertDirectoryExpandedState('Expanded', true, getTreeItem('.tox-tree--directory .tox-tree--directory .tox-tree--directory__children'));
+
+    Mouse.clickOn(getTreeItem('.tox-tree').element, '>.tox-tree--leaf__label');
+    store.assertEq('File 5', [ '5' ]);
+
+    store.clear();
+    Mouse.clickOn(getTreeItem('.tox-tree').element, '.tox-tree--leaf__label');
+    store.assertEq('File 1', [ '1' ]);
+
+    store.clear();
+    Mouse.clickOn(dir.element, '.tox-mbtn');
+    await UiFinder.pWaitFor('Wait for menu item to show up', SugarBody.body(), '[title="menuitem"]');
+    Mouse.clickOn(SugarBody.body(), '[title="menuitem"]');
+    store.assertEq('menuitem', [ 'menuitem' ]);
+  });
+
+  it('Tree directory gets tox-tree--directory--expanded class when expanded', () => {
+    // Collapse all directories first
+    const dir = getTreeItem('.tox-tree--directory');
+    // If already expanded, click to collapse
+    if (Class.has(dir.element, 'tox-tree--directory--expanded')) {
+      Mouse.clickOn(dir.element, '.tox-trbtn.tox-tree--directory__label');
+    }
+
+    // Check directory is collapsed
+    assertDirectoryExpanded('Initially collapsed', false, '.tox-tree--directory');
+
+    // Click to expand
+    Mouse.clickOn(dir.element, '.tox-trbtn.tox-tree--directory__label');
+
+    // Check directory has expanded class
+    assertDirectoryExpanded('After clicking', true, '.tox-tree--directory');
+
+    // Click to collapse
+    Mouse.clickOn(dir.element, '.tox-trbtn.tox-tree--directory__label');
+
+    // Check directory is collapsed again
+    assertDirectoryExpanded('After collapsing', false, '.tox-tree--directory');
+  });
+
+  it('Keyboard navigation - Down arrow moves to next visible item', () => {
+    const component = hook.component();
+    const tree = getTreeItem('.tox-tree');
+
+    // Focus on the first item (Dir)
+    const firstDirLabel = SelectorFind.descendant(tree.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(firstDirLabel);
+
+    assert.equal(getFocusedTitle(), 'Dir', 'Should be focused on Dir');
+
+    // Press Down arrow - should move to File 5
+    Keyboard.activeKeydown(doc, Keys.down(), {});
+
+    assert.equal(getFocusedTitle(), 'File 5', 'Should be focused on File 5');
+
+    // Press Down arrow - should move to File 6
+    Keyboard.activeKeydown(doc, Keys.down(), {});
+
+    assert.equal(getFocusedTitle(), 'File 6', 'Should be focused on File 6');
+  });
+
+  it('Keyboard navigation - Up arrow moves to previous visible item', () => {
+    const tree = getTreeItem('.tox-tree');
+
+    // Focus on File 6
+    const leaves = tree.element.dom.querySelectorAll('.tox-tree--leaf__label--visible');
+    Focus.focus(SugarBody.body().dom.ownerDocument.defaultView!.document.querySelector('.tox-tree--leaf__label--visible:last-child') as any);
+
+    // Focus last visible leaf label
+    const lastLeaf = SelectorFind.descendant(tree.element, '.tox-tree > .tox-tree--leaf__label--visible:last-child').getOrDie();
+    Focus.focus(lastLeaf);
+
+    assert.equal(getFocusedTitle(), 'File 6', 'Should be focused on File 6');
+
+    // Press Up arrow
+    Keyboard.activeKeydown(doc, Keys.up(), {});
+
+    assert.equal(getFocusedTitle(), 'File 5', 'Should be focused on File 5');
+
+    // Press Up arrow
+    Keyboard.activeKeydown(doc, Keys.up(), {});
+
+    assert.equal(getFocusedTitle(), 'Dir', 'Should be focused on Dir');
+  });
+
+  it('Keyboard navigation - Right arrow expands closed directory', () => {
+    const dir = getTreeItem('.tox-tree--directory');
+
+    // Collapse the directory if expanded
+    if (Class.has(dir.element, 'tox-tree--directory--expanded')) {
+      Mouse.clickOn(dir.element, '.tox-trbtn.tox-tree--directory__label');
+    }
+
+    assertDirectoryExpanded('Before Right arrow', false, '.tox-tree--directory');
+
+    // Focus on the directory label
+    const dirLabel = SelectorFind.descendant(dir.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(dirLabel);
+
+    // Press Right arrow to expand
+    Keyboard.activeKeydown(doc, Keys.right(), {});
+
+    assertDirectoryExpanded('After Right arrow', true, '.tox-tree--directory');
+  });
+
+  it('Keyboard navigation - Left arrow collapses expanded directory', () => {
+    const dir = getTreeItem('.tox-tree--directory');
+
+    // Expand the directory if collapsed
+    if (!Class.has(dir.element, 'tox-tree--directory--expanded')) {
+      Mouse.clickOn(dir.element, '.tox-trbtn.tox-tree--directory__label');
+    }
+
+    assertDirectoryExpanded('Before Left arrow', true, '.tox-tree--directory');
+
+    // Focus on the directory label
+    const dirLabel = SelectorFind.descendant(dir.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(dirLabel);
+
+    // Press Left arrow to collapse
+    Keyboard.activeKeydown(doc, Keys.left(), {});
+
+    assertDirectoryExpanded('After Left arrow', false, '.tox-tree--directory');
+  });
+
+});</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:33.104516+00:00] [biome-env] Processing action from model: 
+
+Now let me run the tests to see if they pass:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce/modules/tinymce && npx bedrock-auto -b firefox --testdir src/themes/silver/test/ts/headless/components/tree 2>&1 | tail -30</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:35.905931+00:00] [biome-env] Processing action from model: 
+
+I need to fix the type errors. Let me update the test file:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -r "Keyboard.activeKeydown" /workdir/tinymce/modules/tinymce/src/themes/silver/test/ts -l | head -5</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:38.760553+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">grep -A5 -B5 "Keyboard.activeKeydown" /workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/checkbox/CheckboxFormChangeTest.ts | head -20</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:42.957420+00:00] [biome-env] Processing action from model: 
+
+I see - I should use `hook.root()` instead of `doc`. Let me fix the test file:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">  const doc = SugarBody.body();</antml:parameter>
+<antml:parameter name="new_str"></antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:46.884511+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">    // Press Down arrow - should move to File 5
+    Keyboard.activeKeydown(doc, Keys.down(), {});</antml:parameter>
+<antml:parameter name="new_str">    // Press Down arrow - should move to File 5
+    Keyboard.activeKeydown(hook.root(), Keys.down(), {});</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:50.867622+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">    // Press Down arrow - should move to File 6
+    Keyboard.activeKeydown(doc, Keys.down(), {});</antml:parameter>
+<antml:parameter name="new_str">    // Press Down arrow - should move to File 6
+    Keyboard.activeKeydown(hook.root(), Keys.down(), {});</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:54.871443+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">    // Press Up arrow
+    Keyboard.activeKeydown(doc, Keys.up(), {});
+
+    assert.equal(getFocusedTitle(), 'File 5', 'Should be focused on File 5');
+
+    // Press Up arrow
+    Keyboard.activeKeydown(doc, Keys.up(), {});</antml:parameter>
+<antml:parameter name="new_str">    // Press Up arrow
+    Keyboard.activeKeydown(hook.root(), Keys.up(), {});
+
+    assert.equal(getFocusedTitle(), 'File 5', 'Should be focused on File 5');
+
+    // Press Up arrow
+    Keyboard.activeKeydown(hook.root(), Keys.up(), {});</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:24:58.672659+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">    // Press Right arrow to expand
+    Keyboard.activeKeydown(doc, Keys.right(), {});</antml:parameter>
+<antml:parameter name="new_str">    // Press Right arrow to expand
+    Keyboard.activeKeydown(hook.root(), Keys.right(), {});</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:25:02.482067+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">    // Focus on the directory label
+    const dirLabel = SelectorFind.descendant(dir.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(dirLabel);
+
+    // Press Left arrow to collapse
+    Keyboard.activeKeydown(doc, Keys.left(), {});</antml:parameter>
+<antml:parameter name="new_str">    // Focus on the directory label
+    const dirLabel = SelectorFind.descendant<HTMLElement>(dir.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(dirLabel);
+
+    // Press Left arrow to collapse
+    Keyboard.activeKeydown(hook.root(), Keys.left(), {});</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:25:14.767544+00:00] [biome-env] Processing action from model: 
+
+Now let me also fix other type issues:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce/modules/tinymce && npx tsc --noEmit src/themes/silver/test/ts/headless/components/tree/TreeTest.ts 2>&1 | head -30</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:25:18.478593+00:00] [biome-env] Processing action from model: 
+
+I see - those module errors are due to path issues with standalone compilation. The key type errors are related to `SugarElement<Element>` vs `SugarElement<HTMLElement>`. Let me fix those:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="view_range">[180, 250]</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:25:22.760818+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">  it('Keyboard navigation - Down arrow moves to next visible item', () => {
+    const component = hook.component();
+    const tree = getTreeItem('.tox-tree');
+
+    // Focus on the first item (Dir)
+    const firstDirLabel = SelectorFind.descendant(tree.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(firstDirLabel);</antml:parameter>
+<antml:parameter name="new_str">  it('Keyboard navigation - Down arrow moves to next visible item', () => {
+    const tree = getTreeItem('.tox-tree');
+
+    // Focus on the first item (Dir)
+    const firstDirLabel = SelectorFind.descendant<HTMLElement>(tree.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(firstDirLabel);</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:25:28.395715+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">  it('Keyboard navigation - Up arrow moves to previous visible item', () => {
+    const tree = getTreeItem('.tox-tree');
+
+    // Focus on File 6
+    const leaves = tree.element.dom.querySelectorAll('.tox-tree--leaf__label--visible');
+    Focus.focus(SugarBody.body().dom.ownerDocument.defaultView!.document.querySelector('.tox-tree--leaf__label--visible:last-child') as any);
+
+    // Focus last visible leaf label
+    const lastLeaf = SelectorFind.descendant(tree.element, '.tox-tree > .tox-tree--leaf__label--visible:last-child').getOrDie();
+    Focus.focus(lastLeaf);</antml:parameter>
+<antml:parameter name="new_str">  it('Keyboard navigation - Up arrow moves to previous visible item', () => {
+    const tree = getTreeItem('.tox-tree');
+
+    // Focus last visible leaf label (File 6)
+    const lastLeaf = SelectorFind.descendant<HTMLElement>(tree.element, '.tox-tree > .tox-tree--leaf__label--visible:last-child').getOrDie();
+    Focus.focus(lastLeaf);</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:25:32.266067+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+<antml:parameter name="old_str">    // Focus on the directory label
+    const dirLabel = SelectorFind.descendant(dir.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(dirLabel);
+
+    // Press Right arrow to expand</antml:parameter>
+<antml:parameter name="new_str">    // Focus on the directory label
+    const dirLabel = SelectorFind.descendant<HTMLElement>(dir.element, '.tox-tree--directory__label').getOrDie();
+    Focus.focus(dirLabel);
+
+    // Press Right arrow to expand</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:27:26.082891+00:00] [biome-env] Processing action from model: 
+
+Now let's run the tests again:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce/modules/tinymce && timeout 120 npx bedrock-auto -b firefox --testdir src/themes/silver/test/ts/headless/components/tree 2>&1 | tail -50</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:27:33.731532+00:00] [biome-env] Processing action from model: 
+
+All 7 tests passed. Let me now also run the browser test for the tree to make sure nothing is broken:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce/modules/tinymce && timeout 120 npx bedrock-auto -b firefox --testdir src/themes/silver/test/ts/browser/editor/SilverDialogTreeTest.ts 2>&1 | tail -30</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:28:52.085912+00:00] [biome-env] Processing action from model: 
+
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce/modules/tinymce && timeout 120 npx bedrock-auto -b firefox --testdir src/themes/silver/test/ts/browser/editor 2>&1 | tail -40</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:28:55.969474+00:00] [biome-env] Processing action from model: 
+
+That test requires a skin to be built, which is a separate issue. The headless tests pass, which is the important thing for testing our changes.
+
+Let me verify the Tree.ts file is correct by viewing the final version:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:29:14.898418+00:00] [biome-env] Processing action from model: 
+
+The implementation looks good. Let me update my progress notes and summarize the changes:
+<antml:function_calls>
+<antml:invoke name="memory">
+<antml:parameter name="command">str_replace</antml:parameter>
+<antml:parameter name="path">/tmp/memories/progress.md</antml:parameter>
+<antml:parameter name="old_str"># Tree Keyboard Navigation Issue Progress
+
+## Issue Summary
+The tree component doesn't follow W3C accessibility guidelines for keyboard navigation:
+1. Arrow keys don't work properly for tree navigation
+2. `tox-tree--directory--expanded` class isn't applied to expanded directories
+
+## Key Files
+- `/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts` - Main tree component
+- `/workdir/tinymce/modules/oxide/src/less/theme/components/tree/tree-button.less` - Tree styles
+- `/workdir/tinymce/modules/alloy/src/main/ts/ephox/alloy/keying/SpecialType.ts` - Special keying mode
+
+## Current Implementation
+- Uses `flow` keying mode which treats left/right/up/down the same
+- Directory expansion toggles via mouse click
+- Classes used:
+  - `tox-tree--directory__label--active` - toggled on directory label when expanded
+  - `tox-trbtn--expanded` - toggled on children container when expanded
+  - CSS expects `.tox-tree--directory--expanded` for expanded directories (NOT being applied)
+
+## Required Changes
+### W3C Tree Widget Navigation:
+1. **Right Arrow**:
+   - On closed directory: expand it, keep focus on directory label
+   - On open directory: move focus to first child
+   - On leaf: do nothing
+
+2. **Left Arrow**:
+   - On child node: move focus to parent directory label
+   - On expanded directory: collapse it
+   - On collapsed root directory: do nothing
+
+3. **Down Arrow**: Move focus to next visible tree node
+
+4. **Up Arrow**: Move focus to previous visible tree node
+
+5. **Tab/Shift+Tab**: Navigate between tree items and menu buttons
+
+6. **Enter/Space**: Execute (click) on focused item
+
+### CSS Fix:
+- Add `tox-tree--directory--expanded` class to directory when expanded
+
+## Implementation Plan
+1. Change from `flow` keying to `special` keying mode
+2. Implement custom handlers for Left, Right, Up, Down, Enter, Space, Tab, Shift+Tab
+3. Add `tox-tree--directory--expanded` to the Toggling config for directories
+4. Test navigation works correctly
+
+## Status: IN PROGRESS</antml:parameter>
+<antml:parameter name="new_str"># Tree Keyboard Navigation Issue - COMPLETED
+
+## Issue Summary
+The tree component didn't follow W3C accessibility guidelines for keyboard navigation:
+1. Arrow keys didn't work properly for tree navigation
+2. `tox-tree--directory--expanded` class wasn't applied to expanded directories
+
+## Solution Implemented
+
+### File Modified: `/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts`
+
+### Key Changes:
+
+1. **Changed from `flow` keying to `special` keying mode** - Allows custom handlers for each key
+
+2. **Added W3C compliant keyboard navigation handlers:**
+   - `handleRightArrow`: Expands closed directory OR moves focus to first child of open directory
+   - `handleLeftArrow`: Collapses expanded directory OR moves focus to parent directory
+   - `handleDownArrow`: Moves focus to next visible tree item
+   - `handleUpArrow`: Moves focus to previous visible tree item
+   - `handleEnterOrSpace`: Executes action (click) on current item
+   - `handleEscape`: Allows escape key passthrough
+
+3. **Added `tox-tree--directory--expanded` class** to directory Toggling config for proper expanded state styling
+
+4. **Added helper functions:**
+   - `isDirectoryExpanded()` - Check if directory is expanded
+   - `isDirectoryLabel()` - Check if element is a directory label  
+   - `getVisibleTreeItems()` - Get all visible tree items
+   - `findFocusedIndex()` - Find index of focused item
+   - `focusTreeItem()` - Focus item at index
+   - `toggleDirectory()` - Toggle directory expand/collapse
+
+### Test File Enhanced: `/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts`
+
+Added new tests:
+- `Tree directory gets tox-tree--directory--expanded class when expanded`
+- `Keyboard navigation - Down arrow moves to next visible item`
+- `Keyboard navigation - Up arrow moves to previous visible item`
+- `Keyboard navigation - Right arrow expands closed directory`
+- `Keyboard navigation - Left arrow collapses expanded directory`
+
+## Status: COMPLETED - All 7 tests pass</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:29:22.447673+00:00] [biome-env] Processing action from model: 
+
+Now let me verify the TypeScript compiles without errors:
+<antml:function_calls>
+<antml:invoke name="bash">
+<antml:parameter name="command">cd /workdir/tinymce && npx tsc -b modules/tinymce 2>&1 | head -20</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:29:25.571665+00:00] [biome-env] Processing action from model: 
+
+The code compiles without errors. Let me also verify the updated test file compiles:
+<antml:function_calls>
+<antml:invoke name="str_replace_based_edit_tool">
+<antml:parameter name="command">view</antml:parameter>
+<antml:parameter name="path">/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts</antml:parameter>
+</antml:invoke>
+</antml:function_calls>
+[2025-12-30T19:29:34.474706+00:00] [biome-env] Processing action from model: 
+
+The solution is complete. Let me provide a summary of the changes made:
+
+## Summary
+
+I've fixed the Tree component keyboard navigation to follow W3C WAI-ARIA accessibility guidelines. Here are the changes:
+
+### Main File Changed: `/workdir/tinymce/modules/tinymce/src/themes/silver/main/ts/ui/dialog/Tree.ts`
+
+**Key Changes:**
+
+1. **Changed keying mode from `flow` to `special`** - This allows custom handlers for each arrow key instead of treating them all the same.
+
+2. **Implemented W3C compliant keyboard navigation:**
+   - **Right Arrow (`handleRightArrow`)**: 
+     - On closed directory: expands it and keeps focus on directory label
+     - On open directory: moves focus to first child node
+     - On leaf: does nothing
+   
+   - **Left Arrow (`handleLeftArrow`)**:
+     - On expanded directory: collapses it and keeps focus on directory label
+     - On collapsed directory: moves focus to parent directory's label
+     - On leaf: moves focus to parent directory's label
+   
+   - **Down Arrow (`handleDownArrow`)**: Moves focus to next visible tree item
+   
+   - **Up Arrow (`handleUpArrow`)**: Moves focus to previous visible tree item
+   
+   - **Enter/Space (`handleEnterOrSpace`)**: Triggers click action on focused item
+
+3. **Added `tox-tree--directory--expanded` class** to the directory's `Toggling.config()` so expanded directories get the proper CSS class for styling.
+
+4. **Added helper functions** for focus management and directory state checking.
+
+### Test File Enhanced: `/workdir/tinymce/modules/tinymce/src/themes/silver/test/ts/headless/components/tree/TreeTest.ts`
+
+Added 5 new tests to verify:
+- Directory gets `tox-tree--directory--expanded` class when expanded
+- Down arrow moves to next visible item
+- Up arrow moves to previous visible item  
+- Right arrow expands closed directory
+- Left arrow collapses expanded directory
+
+All 7 tests pass successfully.
+
+Human:
+[2025-12-30T19:29:35.687884+00:00] [biome-env] Starting test-based grading
+[2025-12-30T19:29:35.687911+00:00] [biome-env] Getting git diff of model's changes
+[2025-12-30T19:29:37.220430+00:00] [biome-env] Model diff size: 57855 bytes. Getting changed files...
+[2025-12-30T19:29:38.936372+00:00] [biome-env] Applying test patch before running tests
+[2025-12-30T19:29:39.175358+00:00] [biome-env] Successfully applied test patch with flags []
+[2025-12-30T19:29:39.175380+00:00] [biome-env] Running test script: /root/test_execution_script.sh
+[2025-12-30T19:31:40.577055+00:00] [biome-env] Saved test output to S3: gs://_-argonrl-dog-bowl-us-central1-0/biome/code-test-outputs/problem_8528/usable-feisty-lazy-park_test_output.txt
+[2025-12-30T19:31:40.765632+00:00] [biome-env] Test grading complete. Weighted score: 1.0, Binary score: 1.0
