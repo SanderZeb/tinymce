@@ -31,7 +31,6 @@ index 0043c7667c6..d4a1cacbb81 100644
  export const flatten = <T>(xs: ArrayLike<T[]>): T[] => {
    // Note, this is possible because push supports multiple arguments:
    // http://jsperf.com/concat-push/6
-
 diff --git a/modules/tinymce/src/core/main/ts/bookmark/NodeStructureBookmark.ts b/modules/tinymce/src/core/main/ts/bookmark/NodeStructureBookmark.ts
 new file mode 100644
 index 00000000000..4799556f7c3
