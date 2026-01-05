@@ -1,0 +1,685 @@
+diff --git a/.changes/unreleased/tinymce-TINY-12004-2025-05-23.yaml b/.changes/unreleased/tinymce-TINY-12004-2025-05-23.yaml
+new file mode 100644
+index 00000000000..371db5874de
+--- /dev/null
++++ b/.changes/unreleased/tinymce-TINY-12004-2025-05-23.yaml
+@@ -0,0 +1,6 @@
++project: tinymce
++kind: Fixed
++body: Strikethrough format could be added outside font size format, which renders incorrectly in some browsers.
++time: 2025-05-23T13:10:50.881205+02:00
++custom:
++    Issue: TINY-12004
+diff --git a/modules/katamari/src/main/ts/ephox/katamari/api/Arr.ts b/modules/katamari/src/main/ts/ephox/katamari/api/Arr.ts
+index 0043c7667c6..d4a1cacbb81 100644
+--- a/modules/katamari/src/main/ts/ephox/katamari/api/Arr.ts
++++ b/modules/katamari/src/main/ts/ephox/katamari/api/Arr.ts
+@@ -196,6 +196,16 @@ export const findIndex = <T>(xs: ArrayLike<T>, pred: ArrayPredicate<T>): Optiona
+   return Optional.none();
+ };
+ 
++export const findLastIndex = <T>(arr: ArrayLike<T>, pred: ArrayPredicate<T>): Optional<number> => {
++  for (let i = arr.length - 1; i >= 0; i--) {
++    if (pred(arr[i], i)) {
++      return Optional.some(i);
++    }
++  }
++
++  return Optional.none();
++};
++
+ export const flatten = <T>(xs: ArrayLike<T[]>): T[] => {
+   // Note, this is possible because push supports multiple arguments:
+   // http://jsperf.com/concat-push/6
+
+diff --git a/modules/tinymce/src/core/main/ts/bookmark/NodeStructureBookmark.ts b/modules/tinymce/src/core/main/ts/bookmark/NodeStructureBookmark.ts
+new file mode 100644
+index 00000000000..4799556f7c3
+--- /dev/null
++++ b/modules/tinymce/src/core/main/ts/bookmark/NodeStructureBookmark.ts
+@@ -0,0 +1,123 @@
++import DOMUtils from '../api/dom/DOMUtils';
++import * as NodeType from '../dom/NodeType';
++
++import * as NormalizeBookmarkPoint from './NormalizeBookmarkPoint';
++
++// TODO: This is a clone of the list bookmark code if we move lists to core then de-duplicate this #TINY-12172
++
++const DOM = DOMUtils.DOM;
++
++interface Bookmark {
++  startContainer: Node;
++  startOffset: number;
++  endContainer?: Node;
++  endOffset?: number;
++}
++
++/**
++ * Returns a range bookmark. This will convert indexed bookmarks into temporary span elements with
++ * index 0 so that they can be restored properly after the DOM has been modified. Text bookmarks will not have spans
++ * added to them since they can be restored after a dom operation.
++ *
++ * So this: <p><b>|</b><b>|</b></p>
++ * becomes: <p><b><span data-mce-type="bookmark">|</span></b><b data-mce-type="bookmark">|</span></b></p>
++ */
++const createBookmark = (rng: Range): Bookmark => {
++  const bookmark: Partial<Bookmark> = {};
++
++  const setupEndPoint = (start?: boolean) => {
++    let container = rng[start ? 'startContainer' : 'endContainer'];
++    let offset = rng[start ? 'startOffset' : 'endOffset'];
++
++    if (NodeType.isElement(container)) {
++      const offsetNode = DOM.create('span', { 'data-mce-type': 'bookmark' });
++
++      if (container.hasChildNodes()) {
++        if (offset === container.childNodes.length) {
++          container.appendChild(offsetNode);
++        } else {
++          container.insertBefore(offsetNode, container.childNodes[offset]);
++        }
++      } else {
++        container.appendChild(offsetNode);
++      }
++
++      container = offsetNode;
++      offset = 0;
++    }
++
++    bookmark[start ? 'startContainer' : 'endContainer'] = container;
++    bookmark[start ? 'startOffset' : 'endOffset'] = offset;
++  };
++
++  setupEndPoint(true);
++
++  if (!rng.collapsed) {
++    setupEndPoint();
++  }
++
++  return bookmark as Bookmark;
++};
++
++const resolveBookmark = (bookmark: Bookmark): Range => {
++  const restoreEndPoint = (start?: boolean) => {
++    const nodeIndex = (container: Node): number => {
++      let node = container.parentNode?.firstChild;
++      let idx = 0;
++
++      while (node) {
++        if (node === container) {
++          return idx;
++        }
++
++        // Skip data-mce-type=bookmark nodes
++        if (!NodeType.isElement(node) || node.getAttribute('data-mce-type') !== 'bookmark') {
++          idx++;
++        }
++
++        node = node.nextSibling;
++      }
++
++      return -1;
++    };
++
++    let container: Node | null | undefined = bookmark[start ? 'startContainer' : 'endContainer'];
++    let offset = bookmark[start ? 'startOffset' : 'endOffset'];
++
++    if (!container) {
++      return;
++    }
++
++    if (NodeType.isElement(container) && container.parentNode) {
++      const node = container;
++      offset = nodeIndex(container);
++      container = container.parentNode;
++      DOM.remove(node);
++
++      if (!container.hasChildNodes() && DOM.isBlock(container)) {
++        container.appendChild(DOM.create('br'));
++      }
++    }
++
++    bookmark[start ? 'startContainer' : 'endContainer'] = container;
++    bookmark[start ? 'startOffset' : 'endOffset'] = offset as number;
++  };
++
++  restoreEndPoint(true);
++  restoreEndPoint();
++
++  const rng = DOM.createRng();
++
++  rng.setStart(bookmark.startContainer, bookmark.startOffset);
++
++  if (bookmark.endContainer) {
++    rng.setEnd(bookmark.endContainer, bookmark.endOffset as number);
++  }
++
++  return NormalizeBookmarkPoint.normalizeRange(rng);
++};
++
++export {
++  createBookmark,
++  resolveBookmark
++};
+diff --git a/modules/tinymce/src/core/main/ts/bookmark/NormalizeBookmarkPoint.ts b/modules/tinymce/src/core/main/ts/bookmark/NormalizeBookmarkPoint.ts
+new file mode 100644
+index 00000000000..dde4ff8e76d
+--- /dev/null
++++ b/modules/tinymce/src/core/main/ts/bookmark/NormalizeBookmarkPoint.ts
+@@ -0,0 +1,52 @@
++import RangeUtils from '../api/dom/RangeUtils';
++import * as NodeType from '../dom/NodeType';
++
++// TODO: This is a clone of the list bookmark code if we move lists to core then de-duplicate this
++
++interface Point {
++  readonly container: Node;
++  readonly offset: number;
++}
++
++const getNormalizedPoint = (container: Node, offset: number): Point => {
++  if (NodeType.isText(container)) {
++    return { container, offset };
++  }
++
++  const node = RangeUtils.getNode(container, offset);
++  if (NodeType.isText(node)) {
++    return {
++      container: node,
++      offset: offset >= container.childNodes.length ? node.data.length : 0
++    };
++  } else if (node.previousSibling && NodeType.isText(node.previousSibling)) {
++    return {
++      container: node.previousSibling,
++      offset: node.previousSibling.data.length
++    };
++  } else if (node.nextSibling && NodeType.isText(node.nextSibling)) {
++    return {
++      container: node.nextSibling,
++      offset: 0
++    };
++  }
++
++  return { container, offset };
++};
++
++const normalizeRange = (rng: Range): Range => {
++  const outRng = rng.cloneRange();
++
++  const rangeStart = getNormalizedPoint(rng.startContainer, rng.startOffset);
++  outRng.setStart(rangeStart.container, rangeStart.offset);
++
++  const rangeEnd = getNormalizedPoint(rng.endContainer, rng.endOffset);
++  outRng.setEnd(rangeEnd.container, rangeEnd.offset);
++
++  return outRng;
++};
++
++export {
++  getNormalizedPoint,
++  normalizeRange
++};
+diff --git a/modules/tinymce/src/core/main/ts/content/InsertContentImpl.ts b/modules/tinymce/src/core/main/ts/content/InsertContentImpl.ts
+index 19ed585f69e..4415bfaab46 100644
+--- a/modules/tinymce/src/core/main/ts/content/InsertContentImpl.ts
++++ b/modules/tinymce/src/core/main/ts/content/InsertContentImpl.ts
+@@ -1,5 +1,5 @@
+ import { Arr, Optional, Type } from '@ephox/katamari';
+-import { Remove, SugarElement } from '@ephox/sugar';
++import { Remove, SugarElement, SugarElements } from '@ephox/sugar';
+ 
+ import DOMUtils from '../api/dom/DOMUtils';
+ import Editor from '../api/Editor';
+@@ -17,6 +17,7 @@ import * as CefUtils from '../dom/CefUtils';
+ import ElementUtils from '../dom/ElementUtils';
+ import * as NodeType from '../dom/NodeType';
+ import * as PaddingBr from '../dom/PaddingBr';
++import * as NormalizeTagOrder from '../fmt/NormalizeTagOrder';
+ import * as AstNodeType from '../html/AstNodeType';
+ import * as FilterNode from '../html/FilterNode';
+ import * as InvalidNodes from '../html/InvalidNodes';
+@@ -120,6 +121,8 @@ const reduceInlineTextElements = (editor: Editor, merge: boolean | undefined): v
+         }
+       }
+     });
++
++    NormalizeTagOrder.normalizeElements(editor, SugarElements.fromDom(fragments));
+   }
+ };
+ 
+diff --git a/modules/tinymce/src/core/main/ts/fmt/ApplyElementFormat.ts b/modules/tinymce/src/core/main/ts/fmt/ApplyElementFormat.ts
+new file mode 100644
+index 00000000000..45e82717411
+--- /dev/null
++++ b/modules/tinymce/src/core/main/ts/fmt/ApplyElementFormat.ts
+@@ -0,0 +1,48 @@
++import { Type } from '@ephox/katamari';
++
++import DOMUtils from '../api/dom/DOMUtils';
++import Editor from '../api/Editor';
++import Tools from '../api/util/Tools';
++import { RangeLikeObject } from '../selection/RangeTypes';
++
++import { ApplyFormat, FormatVars } from './FormatTypes';
++import * as FormatUtils from './FormatUtils';
++
++export const applyStyles = (dom: DOMUtils, elm: Element, format: ApplyFormat, vars: FormatVars | undefined): void => {
++  Tools.each(format.styles, (value, name) => {
++    dom.setStyle(elm, name, FormatUtils.replaceVars(value, vars));
++  });
++
++  // Needed for the WebKit span spam bug
++  // TODO: Remove this once WebKit/Blink fixes this
++  if (format.styles) {
++    const styleVal = dom.getAttrib(elm, 'style');
++
++    if (styleVal) {
++      dom.setAttrib(elm, 'data-mce-style', styleVal);
++    }
++  }
++};
++
++export const setElementFormat = (ed: Editor, elm: Element, fmt: ApplyFormat, vars?: FormatVars, node?: Node | RangeLikeObject | null): void => {
++  const dom = ed.dom;
++
++  if (Type.isFunction(fmt.onformat)) {
++    fmt.onformat(elm, fmt as any, vars, node);
++  }
++
++  applyStyles(dom, elm, fmt, vars);
++
++  Tools.each(fmt.attributes, (value, name) => {
++    dom.setAttrib(elm, name, FormatUtils.replaceVars(value, vars));
++  });
++
++  Tools.each(fmt.classes, (value) => {
++    const newValue = FormatUtils.replaceVars(value, vars);
++
++    if (!dom.hasClass(elm, newValue)) {
++      dom.addClass(elm, newValue);
++    }
++  });
++};
++
+diff --git a/modules/tinymce/src/core/main/ts/fmt/ApplyFormat.ts b/modules/tinymce/src/core/main/ts/fmt/ApplyFormat.ts
+index f21bba54aa2..03fb218d445 100644
+--- a/modules/tinymce/src/core/main/ts/fmt/ApplyFormat.ts
++++ b/modules/tinymce/src/core/main/ts/fmt/ApplyFormat.ts
+@@ -1,5 +1,5 @@
+ import { Arr, Fun, Obj, Type } from '@ephox/katamari';
+-import { PredicateExists, SugarElement } from '@ephox/sugar';
++import { PredicateExists, SugarElement, SugarElements } from '@ephox/sugar';
+ 
+ import DOMUtils from '../api/dom/DOMUtils';
+ import Editor from '../api/Editor';
+@@ -17,6 +17,7 @@ import * as SelectionUtils from '../selection/SelectionUtils';
+ import * as TableCellSelection from '../selection/TableCellSelection';
+ import * as Zwsp from '../text/Zwsp';
+ 
++import * as ApplyElementFormat from './ApplyElementFormat';
+ import * as CaretFormat from './CaretFormat';
+ import * as ExpandRange from './ExpandRange';
+ import { isCaretNode } from './FormatContainer';
+@@ -26,6 +27,7 @@ import * as Hooks from './Hooks';
+ import * as ListItemFormat from './ListItemFormat';
+ import * as MatchFormat from './MatchFormat';
+ import * as MergeFormats from './MergeFormats';
++import * as NormalizeTagOrder from './NormalizeTagOrder';
+ 
+ const each = Tools.each;
+ 
+@@ -41,22 +43,6 @@ const canFormatBR = (editor: Editor, format: ApplyFormat, node: HTMLBRElement, p
+   }
+ };
+ 
+-const applyStyles = (dom: DOMUtils, elm: Element, format: ApplyFormat, vars: FormatVars | undefined) => {
+-  each(format.styles, (value, name) => {
+-    dom.setStyle(elm, name, FormatUtils.replaceVars(value, vars));
+-  });
+-
+-  // Needed for the WebKit span spam bug
+-  // TODO: Remove this once WebKit/Blink fixes this
+-  if (format.styles) {
+-    const styleVal = dom.getAttrib(elm, 'style');
+-
+-    if (styleVal) {
+-      dom.setAttrib(elm, 'data-mce-style', styleVal);
+-    }
+-  }
+-};
+-
+ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: Node | RangeLikeObject | null): void => {
+   const formatList = ed.formatter.get(name) as ApplyFormat[];
+   const format = formatList[0];
+@@ -64,26 +50,6 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+   const dom = ed.dom;
+   const selection = ed.selection;
+ 
+-  const setElementFormat = (elm: Element, fmt: ApplyFormat = format) => {
+-    if (Type.isFunction(fmt.onformat)) {
+-      fmt.onformat(elm, fmt as any, vars, node);
+-    }
+-
+-    applyStyles(dom, elm, fmt, vars);
+-
+-    each(fmt.attributes, (value, name) => {
+-      dom.setAttrib(elm, name, FormatUtils.replaceVars(value, vars));
+-    });
+-
+-    each(fmt.classes, (value) => {
+-      const newValue = FormatUtils.replaceVars(value, vars);
+-
+-      if (!dom.hasClass(elm, newValue)) {
+-        dom.addClass(elm, newValue);
+-      }
+-    });
+-  };
+-
+   const applyNodeStyle = (formatList: ApplyFormat[], node: Node) => {
+     let found = false;
+ 
+@@ -104,7 +70,7 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+       }
+ 
+       if (dom.is(node, format.selector) && !isCaretNode(node)) {
+-        setElementFormat(node as Element, format);
++        ApplyElementFormat.setElementFormat(ed, node as Element, format, vars, node);
+         found = true;
+         return false;
+       }
+@@ -118,7 +84,7 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+   const createWrapElement = (wrapName: string | undefined): HTMLElement | null => {
+     if (Type.isString(wrapName)) {
+       const wrapElm = dom.create(wrapName);
+-      setElementFormat(wrapElm);
++      ApplyElementFormat.setElementFormat(ed, wrapElm, format, vars, node);
+       return wrapElm;
+     } else {
+       return null;
+@@ -196,7 +162,7 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+ 
+         if (canRenameBlock(node, parentName, isEditableDescendant)) {
+           const elm = dom.rename(node as Element, wrapName);
+-          setElementFormat(elm);
++          ApplyElementFormat.setElementFormat(ed, elm, format, vars, node);
+           newWrappers.push(elm);
+           currentWrapElm = null;
+           return;
+@@ -252,16 +218,16 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+ 
+     // Apply formats to links as well to get the color of the underline to change as well
+     if (format.links === true) {
+-      Arr.each(newWrappers, (node) => {
+-        const process = (node: Node) => {
+-          if (node.nodeName === 'A') {
+-            setElementFormat(node as HTMLAnchorElement, format);
++      Arr.each(newWrappers, (wrapper) => {
++        const process = (target: Node) => {
++          if (target.nodeName === 'A') {
++            ApplyElementFormat.setElementFormat(ed, target as HTMLAnchorElement, format, vars, node);
+           }
+ 
+-          Arr.each(Arr.from(node.childNodes), process);
++          Arr.each(Arr.from(target.childNodes), process);
+         };
+ 
+-        process(node);
++        process(wrapper);
+       });
+     }
+ 
+@@ -285,7 +251,7 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+           .filter((child) => dom.getContentEditable(child) !== 'false' && MatchFormat.matchName(dom, child, format));
+         return childElement.map((child) => {
+           const clone = dom.clone(child, false) as Element;
+-          setElementFormat(clone);
++          ApplyElementFormat.setElementFormat(ed, clone, format, vars, node);
+ 
+           dom.replace(clone, node, true);
+           dom.remove(child, true);
+@@ -317,6 +283,8 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+         MergeFormats.mergeSiblings(ed, format, vars, node);
+       }
+     });
++
++    NormalizeTagOrder.normalizeFontSizeElementsAfterApply(ed, name, SugarElements.fromDom(newWrappers));
+   };
+ 
+   // TODO: TINY-9142: Remove this to make nested noneditable formatting work
+@@ -363,7 +331,7 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+       }
+ 
+       ListItemFormat.getExpandedListItemFormat(ed.formatter, name).each((liFmt) => {
+-        Arr.each(ListItemFormat.getFullySelectedListItems(ed.selection), (li) => applyStyles(dom, li, liFmt as ApplyFormat, vars));
++        Arr.each(ListItemFormat.getFullySelectedListItems(ed.selection), (li) => ApplyElementFormat.applyStyles(dom, li, liFmt as ApplyFormat, vars));
+       });
+     }
+ 
+@@ -373,12 +341,9 @@ const applyFormatAction = (ed: Editor, name: string, vars?: FormatVars, node?: N
+   Events.fireFormatApply(ed, name, node, vars);
+ };
+ 
+-const applyFormat = (editor: Editor, name: string, vars?: FormatVars, node?: Node | RangeLikeObject | null): void => {
++export const applyFormat = (editor: Editor, name: string, vars?: FormatVars, node?: Node | RangeLikeObject | null): void => {
+   if (node || editor.selection.isEditable()) {
+     applyFormatAction(editor, name, vars, node);
+   }
+ };
+ 
+-export {
+-  applyFormat
+-};
+diff --git a/modules/tinymce/src/core/main/ts/fmt/FormatTypes.ts b/modules/tinymce/src/core/main/ts/fmt/FormatTypes.ts
+index 0b4a4a12ae6..0a75bd7a215 100644
+--- a/modules/tinymce/src/core/main/ts/fmt/FormatTypes.ts
++++ b/modules/tinymce/src/core/main/ts/fmt/FormatTypes.ts
+@@ -1,3 +1,5 @@
++import { Type } from '@ephox/katamari';
++
+ import { RangeLikeObject } from '../selection/RangeTypes';
+ 
+ export type ApplyFormat = BlockFormat | InlineFormat | SelectorFormat;
+@@ -80,3 +82,7 @@ export interface RemoveBlockFormat extends Block, CommonRemoveFormat<RemoveBlock
+ export interface RemoveInlineFormat extends Inline, CommonRemoveFormat<RemoveInlineFormat> {}
+ 
+ export interface RemoveSelectorFormat extends Selector, CommonRemoveFormat<RemoveSelectorFormat> {}
++
++export const isApplyFormat = (format: Format): format is ApplyFormat =>
++  !Type.isArray(format.attributes) && !Type.isArray(format.styles);
++
+diff --git a/modules/tinymce/src/core/main/ts/fmt/NormalizeTagOrder.ts b/modules/tinymce/src/core/main/ts/fmt/NormalizeTagOrder.ts
+new file mode 100644
+index 00000000000..0ec0b828bde
+--- /dev/null
++++ b/modules/tinymce/src/core/main/ts/fmt/NormalizeTagOrder.ts
+@@ -0,0 +1,164 @@
++import { Arr, Optional, Type } from '@ephox/katamari';
++import { Compare, Insert, PredicateFilter, Remove, Replication, SugarElement, SugarNode, Traverse } from '@ephox/sugar';
++
++import type DOMUtils from '../api/dom/DOMUtils';
++import type Editor from '../api/Editor';
++import type Formatter from '../api/Formatter';
++import * as NodeStructureBookmark from '../bookmark/NodeStructureBookmark';
++
++import * as ApplyElementFormat from './ApplyElementFormat';
++import * as FormatTypes from './FormatTypes';
++import * as MatchFormat from './MatchFormat';
++import * as RemoveFormat from './RemoveFormat';
++
++interface WrapperData {
++  readonly container: SugarElement<Element>;
++  readonly innerWrapper: SugarElement<Element>;
++  readonly outerWrappers: SugarElement<Element>[];
++}
++
++const fontSizeAlteringFormats = [ 'fontsize', 'subscript', 'superscript' ] as const;
++const formatsToActOn = [ 'strikethrough', ...fontSizeAlteringFormats ] as const;
++
++const hasFormat = (formatter: Formatter, el: SugarElement<Node>, format: string): el is SugarElement<Element> =>
++  Type.isNonNullable(formatter.matchNode(el.dom, format, {}, format === 'fontsize'));
++
++const isFontSizeAlteringElement = (formatter: Formatter) => (el: SugarElement<Node>): el is SugarElement<Element> =>
++  Arr.exists(fontSizeAlteringFormats, (format) => hasFormat(formatter, el, format));
++
++const isFontSizeAlteringFormat = (format: string) => Arr.contains(fontSizeAlteringFormats, format);
++
++const isNormalizingFormat = (format: string) => Arr.contains(formatsToActOn, format);
++
++const gatherWrapperData = (
++  isRoot: (node: SugarElement<Node>) => boolean,
++  scope: SugarElement<Element>,
++  hasFormat: (el: SugarElement<Element>) => boolean,
++  createFormatElement: (el: SugarElement<Element>) => SugarElement<Element>,
++  removeFormatFromElement: (el: SugarElement<Element>) => Optional<SugarElement<Element>>
++): Optional<WrapperData> => {
++  const parents = Traverse.parents(scope, isRoot).filter(SugarNode.isElement);
++
++  return Arr.findLastIndex(parents, hasFormat).map((index) => {
++    const container = parents[index];
++    const innerWrapper = createFormatElement(container);
++    const outerWrappers = [
++      ...removeFormatFromElement(Replication.shallow(container)).toArray(),
++      ...Arr.bind(parents.slice(0, index), (wrapper) => {
++        if (hasFormat(wrapper)) {
++          return removeFormatFromElement(wrapper).toArray();
++        } else {
++          return [ Replication.shallow(wrapper) ];
++        }
++      })
++    ];
++
++    return { container, innerWrapper, outerWrappers };
++  });
++};
++
++const wrapChildrenInInnerWrapper = (
++  target: SugarElement<Element>,
++  wrapper: SugarElement<Element>,
++  hasFormat: (el: SugarElement<Node>) => boolean,
++  removeFormatFromElement: (el: SugarElement<Element>) => Optional<SugarElement<Element>>
++) => {
++  Arr.each(Traverse.children(target), (child) => {
++    if (SugarNode.isElement(child) && hasFormat(child)) {
++      if (removeFormatFromElement(child).isNone()) {
++        Remove.unwrap(child);
++      }
++    }
++  });
++
++  Arr.each(Traverse.children(target), (child) => Insert.append(wrapper, child));
++
++  Insert.prepend(target, wrapper);
++};
++
++const wrapInOuterWrappers = (target: SugarElement<Element>, wrappers: SugarElement<Element>[]) => {
++  if (wrappers.length > 0) {
++    const outermost = wrappers[wrappers.length - 1];
++    Insert.before(target, outermost);
++
++    const innerMost = Arr.foldl(wrappers.slice(0, wrappers.length - 1), (acc, wrapper) => {
++      Insert.append(acc, wrapper);
++      return wrapper;
++    }, outermost);
++
++    Insert.append(innerMost, target);
++  }
++};
++
++const normalizeFontSizeElementsInternal = (
++  domUtils: DOMUtils,
++  fontSizeElements: SugarElement<Element>[],
++  hasFormat: (el: SugarElement<Node>) => boolean,
++  createFormatElement: (el: SugarElement<Element>) => SugarElement<Element>,
++  removeFormatFromElement: (el: SugarElement<Element>) => Optional<SugarElement<Element>>
++): void => {
++  const isRoot = (el: SugarElement<Node>) => Compare.eq(SugarElement.fromDom(domUtils.getRoot()), el) || domUtils.isBlock(el.dom);
++
++  Arr.each(fontSizeElements, (fontSizeElement) => {
++    gatherWrapperData(
++      isRoot,
++      fontSizeElement,
++      hasFormat,
++      createFormatElement,
++      removeFormatFromElement
++    ).each(({ container, innerWrapper, outerWrappers }) => {
++      domUtils.split(container.dom, fontSizeElement.dom);
++      wrapChildrenInInnerWrapper(fontSizeElement, innerWrapper, hasFormat, removeFormatFromElement);
++      wrapInOuterWrappers(fontSizeElement, outerWrappers);
++    });
++  });
++};
++
++const normalizeFontSizeElementsWithFormat = (
++  editor: Editor,
++  formatName: string,
++  fontSizeElements: SugarElement<Element>[]
++): void => {
++  const hasFormat = (el: SugarElement<Node>) => Type.isNonNullable(MatchFormat.matchNode(editor, el.dom, formatName));
++
++  const createFormatElement = (el: SugarElement<Element>) => {
++    const newEl = SugarElement.fromTag(SugarNode.name(el));
++    const format = MatchFormat.matchNode(editor, el.dom, formatName, {});
++
++    if (Type.isNonNullable(format) && FormatTypes.isApplyFormat(format)) {
++      ApplyElementFormat.setElementFormat(editor, newEl.dom, format);
++    }
++
++    return newEl;
++  };
++
++  const removeFormatFromElement = (el: SugarElement<Element>) => {
++    const format = MatchFormat.matchNode(editor, el.dom, formatName, {});
++
++    if (Type.isNonNullable(format)) {
++      return RemoveFormat.removeFormatOnElement(editor, format, {}, el.dom).map(SugarElement.fromDom);
++    } else {
++      return Optional.some(el);
++    }
++  };
++
++  const bookmark = NodeStructureBookmark.createBookmark(editor.selection.getRng());
++  normalizeFontSizeElementsInternal(editor.dom, fontSizeElements, hasFormat, createFormatElement, removeFormatFromElement);
++  editor.selection.setRng(NodeStructureBookmark.resolveBookmark(bookmark));
++};
++
++const collectFontSizeElements = (formatter: Formatter, wrappers: SugarElement<Element>[]) =>
++  Arr.bind(wrappers, (wrapper) => PredicateFilter.descendants(wrapper, isFontSizeAlteringElement(formatter)));
++
++export const normalizeFontSizeElementsAfterApply = (editor: Editor, appliedFormat: string, wrappers: SugarElement<Element>[]): void => {
++  if (isNormalizingFormat(appliedFormat)) {
++    const fontSizeElements = isFontSizeAlteringFormat(appliedFormat) ? wrappers : collectFontSizeElements(editor.formatter, wrappers);
++    normalizeFontSizeElementsWithFormat(editor, 'strikethrough', fontSizeElements);
++  }
++};
++
++export const normalizeElements = (editor: Editor, elements: SugarElement<Element>[]): void => {
++  const fontSizeElements = Arr.filter(elements, isFontSizeAlteringElement(editor.formatter));
++  normalizeFontSizeElementsWithFormat(editor, 'strikethrough', fontSizeElements);
++};
++
+diff --git a/modules/tinymce/src/core/main/ts/fmt/RemoveFormat.ts b/modules/tinymce/src/core/main/ts/fmt/RemoveFormat.ts
+index 14d4cd0b3f8..678638a0632 100644
+--- a/modules/tinymce/src/core/main/ts/fmt/RemoveFormat.ts
++++ b/modules/tinymce/src/core/main/ts/fmt/RemoveFormat.ts
+@@ -651,6 +651,14 @@ const removeFormat = (ed: Editor, name: string, vars?: FormatVars, node?: Node |
+   }
+ };
+ 
++const removeFormatOnElement = (editor: Editor, format: Format, vars: FormatVars | undefined, node: Element): Optional<Element> => {
++  return removeNodeFormatInternal(editor, format, vars, node).fold(
++    () => Optional.some(node),
++    (newName) => Optional.some(editor.dom.rename(node, newName)),
++    Optional.none
++  );
++};
++
+ /**
+  * Removes the specified format for the specified node. It will also remove the node if it doesn't have
+  * any attributes if the format specifies it to do so.
+@@ -676,5 +684,6 @@ const removeNodeFormat = (editor: Editor, format: Format, vars: FormatVars | und
+ 
+ export {
+   removeFormat,
++  removeFormatOnElement,
+   removeNodeFormat
+ };

@@ -1,0 +1,402 @@
+diff --git a/modules/katamari/src/test/ts/atomic/api/arr/FindLastIndexTest.ts b/modules/katamari/src/test/ts/atomic/api/arr/FindLastIndexTest.ts
+new file mode 100644
+index 00000000000..26c248a85fc
+--- /dev/null
++++ b/modules/katamari/src/test/ts/atomic/api/arr/FindLastIndexTest.ts
+@@ -0,0 +1,74 @@
++import { describe, it } from '@ephox/bedrock-client';
++import { assert } from 'chai';
++import fc from 'fast-check';
++
++import * as Arr from 'ephox/katamari/api/Arr';
++import * as Fun from 'ephox/katamari/api/Fun';
++import { arbNegativeInteger } from 'ephox/katamari/test/arb/ArbDataTypes';
++import { assertNone, assertOptional, assertSome } from 'ephox/katamari/test/AssertOptional';
++
++describe('atomic.katamari.api.arr.FindLastIndexTest', () => {
++  it('unit tests', () => {
++    const checkNoneHelper = (input: ArrayLike<number>, pred: (x: number) => boolean): void => {
++      assertNone(Arr.findLastIndex(input, pred));
++    };
++
++    const checkNone = (input: number[], pred: (x: number) => boolean): void => {
++      checkNoneHelper(input, pred);
++      checkNoneHelper(Object.freeze(input.slice()), pred);
++    };
++
++    const checkHelper = (expected: number, input: ArrayLike<number>, pred: (x: number) => boolean): void => {
++      assertSome(Arr.findLastIndex(input, pred), expected);
++    };
++
++    const check = (expected: number, input: number[], pred: (x: number) => boolean): void => {
++      checkHelper(expected, input, pred);
++      checkHelper(expected, Object.freeze(input), pred);
++    };
++
++    checkNone([], (x) => x > 0);
++    checkNone([ -1 ], (x) => x > 0);
++    check(0, [ 1 ], (x) => x > 0);
++    check(3, [ 4, 2, 10, 41, 3 ], (x) => x === 41);
++    check(5, [ 4, 2, 10, 41, 3, 100 ], (x) => x > 80);
++    checkNone([ 4, 2, 10, 412, 3 ], (x) => x === 41);
++  });
++
++  describe('finds element in middle of array', () => {
++    fc.assert(fc.property(fc.array(fc.nat()), arbNegativeInteger(), fc.array(fc.nat()), (prefix, element, suffix) => {
++      const arr = [ ...prefix, element, ...suffix ];
++      assertSome(
++        Arr.findLastIndex(arr, (x) => x === element),
++        prefix.length
++      );
++    }));
++  });
++
++  it('finds elements that pass the predicate', () => {
++    fc.assert(fc.property(fc.array(fc.integer()), (arr) => {
++      const pred = (x: number) => x % 3 === 0;
++      assert.isTrue(Arr.findLastIndex(arr, pred).forall((x) => pred(arr[x])));
++    }));
++  });
++
++  it('returns none if predicate always returns false', () => {
++    fc.assert(fc.property(fc.array(fc.integer()), (arr) => {
++      assertNone(Arr.findLastIndex(arr, Fun.never));
++    }));
++  });
++
++  it('is consistent with find in reverse', () => {
++    fc.assert(fc.property(fc.array(fc.integer()), (arr) => {
++      const pred = (x: number) => x % 5 === 0;
++      assertOptional(Arr.findLastIndex(arr, pred).map((x) => arr[x]), Arr.find(Arr.reverse(arr), pred));
++    }));
++  });
++
++  it('is consistent with exists', () => {
++    fc.assert(fc.property(fc.array(fc.integer()), (arr) => {
++      const pred = (x: number) => x % 6 === 0;
++      assert.equal(Arr.findLastIndex(arr, pred).isSome(), Arr.exists(arr, pred));
++    }));
++  });
++});
+diff --git a/modules/tinymce/src/core/test/ts/browser/FormatterApplyTest.ts b/modules/tinymce/src/core/test/ts/browser/FormatterApplyTest.ts
+index f7a97ed44f9..2b1be475159 100644
+--- a/modules/tinymce/src/core/test/ts/browser/FormatterApplyTest.ts
++++ b/modules/tinymce/src/core/test/ts/browser/FormatterApplyTest.ts
+@@ -2534,6 +2534,50 @@ describe('browser.tinymce.core.FormatterApplyTest', () => {
+     TinyAssertions.assertContent(editor, '<details><summary><h1>hello<em>world</em></h1></summary>body</details>');
+   });
+ 
++  context('Tag order normalization', () => {
++    it('TINY-12004: Re-order elements when applying font-size on existing strikethrough', () => {
++      const editor = hook.editor();
++
++      editor.setContent('<p><s>abc</s></p>');
++      TinySelections.setSelection(editor, [ 0, 0, 0 ], 1, [ 0, 0, 0 ], 2);
++      editor.formatter.apply('fontsize', { value: '36pt' });
++
++      TinyAssertions.assertContent(editor, '<p><s>a</s><span style="font-size: 36pt;"><s>b</s></span><s>c</s></p>');
++    });
++
++    it('TINY-12004: Re-order elements when applying strikethrough on existing font size', () => {
++      const editor = hook.editor();
++
++      editor.setContent('<p>a<span style="font-size: 36pt;">b</span>c</p>');
++      TinySelections.setSelection(editor, [ 0, 0 ], 0, [ 0, 2 ], 1);
++      editor.formatter.apply('strikethrough');
++
++      TinyAssertions.assertContent(editor, '<p><s>a</s><span style="font-size: 36pt;"><s>b</s></span><s>c</s></p>');
++    });
++
++    it('TINY-12004: Re-order elements on when applying strikethrough after font size', () => {
++      const editor = hook.editor();
++
++      editor.setContent('<p>abc</p>');
++      TinySelections.setSelection(editor, [ 0, 0 ], 0, [ 0, 0 ], 3);
++      editor.formatter.apply('fontsize', { value: '36pt' });
++      editor.formatter.apply('strikethrough');
++
++      TinyAssertions.assertContent(editor, '<p><span style="font-size: 36pt;"><s>abc</s></span></p>');
++    });
++
++    it('TINY-12004: Retain order of elements when applying font size after strikethrough', () => {
++      const editor = hook.editor();
++
++      editor.setContent('<p>abc</p>');
++      TinySelections.setSelection(editor, [ 0, 0 ], 0, [ 0, 0 ], 3);
++      editor.formatter.apply('strikethrough');
++      editor.formatter.apply('fontsize', { value: '36pt' });
++
++      TinyAssertions.assertContent(editor, '<p><span style="font-size: 36pt;"><s>abc</s></span></p>');
++    });
++  });
++
+   context('TINY-10312: should not partially apply block format when caret is positioned between words', () => {
+     it('TINY-10312: should apply heading formatting to whole `summary` content', () => {
+       const editor = hook.editor();
+@@ -2559,5 +2603,4 @@ describe('browser.tinymce.core.FormatterApplyTest', () => {
+       TinyAssertions.assertContent(editor, '<ul><li><blockquote>a bc d</blockquote></li></ul>');
+     });
+   });
+-
+ });
+
+diff --git a/modules/tinymce/src/core/test/ts/browser/content/insert/MergeInsertedInlineElementsTest.ts b/modules/tinymce/src/core/test/ts/browser/content/insert/MergeInsertedInlineElementsTest.ts
+index c04199327c6..160b41f480c 100644
+--- a/modules/tinymce/src/core/test/ts/browser/content/insert/MergeInsertedInlineElementsTest.ts
++++ b/modules/tinymce/src/core/test/ts/browser/content/insert/MergeInsertedInlineElementsTest.ts
+@@ -385,4 +385,12 @@ describe('browser.tinymce.core.content.insert.MergeInsertedInlineElementsTest',
+     Arr.each(nonInheritableColorStyles, (colorStyle) => testMergingNonInheritableStyles(colorStyle, colorStyleValues));
+     Arr.each(nonInheritablePixelStyles, (pixelStyle) => testMergingNonInheritableStyles(pixelStyle, pixelStyleValues));
+   });
++
++  it('TINY-12004: Re-order strikethrough and font size if font size is inserted into strikethrough', () => {
++    const initial = '<s>test</s>';
++    const inserted = '<span style="font-size: 36pt;">test</span>';
++    const expected = '<s>te</s><span style="font-size: 36pt;"><s>test</s></span><s>st</s>';
++
++    testMergeNestedElements(initial, inserted, expected, [ 0, 0, 0 ], 2);
++  });
+ });
+diff --git a/modules/tinymce/src/core/test/ts/browser/fmt/CaretFormatTest.ts b/modules/tinymce/src/core/test/ts/browser/fmt/CaretFormatTest.ts
+index 3b9518ca8e4..a7ea21017e2 100644
+--- a/modules/tinymce/src/core/test/ts/browser/fmt/CaretFormatTest.ts
++++ b/modules/tinymce/src/core/test/ts/browser/fmt/CaretFormatTest.ts
+@@ -1,5 +1,5 @@
+ import { ApproxStructure, Assertions, Mouse, StructAssert } from '@ephox/agar';
+-import { describe, it } from '@ephox/bedrock-client';
++import { context, describe, it } from '@ephox/bedrock-client';
+ import { Arr } from '@ephox/katamari';
+ import { SugarElement } from '@ephox/sugar';
+ import { TinyAssertions, TinyContentActions, TinyDom, TinyHooks, TinySelections } from '@ephox/wrap-mcagar';
+@@ -891,4 +891,28 @@ describe('browser.tinymce.core.fmt.CaretFormatTest', () => {
+       });
+     }));
+   });
++
++  context('Tag order normalization', () => {
++    it('TINY-12004: Re-order formats for strikethrough after font size', () => {
++      const editor = hook.editor();
++
++      editor.setContent('');
++      editor.formatter.apply('fontsize', { value: '36pt' });
++      editor.formatter.apply('strikethrough');
++      TinyContentActions.type(editor, 'x');
++
++      TinyAssertions.assertContent(editor, '<p><span style="font-size: 36pt;"><s>x</s></span></p>');
++    });
++
++    it('TINY-12004: Retain order formats for font size after strikethrough', () => {
++      const editor = hook.editor();
++
++      editor.setContent('');
++      editor.formatter.apply('strikethrough');
++      editor.formatter.apply('fontsize', { value: '36pt' });
++      TinyContentActions.type(editor, 'x');
++
++      TinyAssertions.assertContent(editor, '<p><span style="font-size: 36pt;"><s>x</s></span></p>');
++    });
++  });
+ });
+diff --git a/modules/tinymce/src/core/test/ts/browser/fmt/NormalizeTagOrderTest.ts b/modules/tinymce/src/core/test/ts/browser/fmt/NormalizeTagOrderTest.ts
+new file mode 100644
+index 00000000000..c07b2dbef9b
+--- /dev/null
++++ b/modules/tinymce/src/core/test/ts/browser/fmt/NormalizeTagOrderTest.ts
+@@ -0,0 +1,196 @@
++import { Cursors } from '@ephox/agar';
++import { context, describe, it } from '@ephox/bedrock-client';
++import { Css, PredicateFilter, SugarElement, SugarNode } from '@ephox/sugar';
++import { TinyAssertions, TinyDom, TinyHooks, TinySelections } from '@ephox/wrap-mcagar';
++
++import Editor from 'tinymce/core/api/Editor';
++import * as NormalizeTagOrder from 'tinymce/core/fmt/NormalizeTagOrder';
++
++interface TestCase {
++  format: string;
++  html: string;
++  selection: Cursors.CursorPath;
++  expectedHtml: string;
++  expectedSelection: Cursors.CursorPath;
++}
++
++describe('browser.tinymce.core.fmt.NormalizeTagOrderTest', () => {
++  const hook = TinyHooks.bddSetupLight<Editor>({
++    base_url: '/project/tinymce/js/tinymce',
++    extended_valid_elements: 'b,i',
++    indent: false
++  }, [], true);
++
++  const isFontSizeElement = (element: SugarElement<Node>): element is SugarElement<HTMLElement> => {
++    return SugarNode.isHTMLElement(element) && SugarNode.name(element) === 'span' && Css.getRaw(element, 'font-size').isSome();
++  };
++  const isStrikethroughElement = SugarNode.isTag('s');
++  const isSub = SugarNode.isTag('sub');
++  const isSup = SugarNode.isTag('sup');
++
++  context('normalizeFontSizeElementsAfterApply', () => {
++    const testNormalizeFontSizeElementsAfterApply = ({ format, html, selection, expectedHtml, expectedSelection }: TestCase) => {
++      const editor = hook.editor();
++      editor.setContent(html);
++
++      const isMatch = (el: SugarElement<Node>): el is SugarElement<Element> => {
++        if (format === 'fontsize') {
++          return isFontSizeElement(el);
++        } else if (format === 'strikethrough') {
++          return isStrikethroughElement(el);
++        } else if (format === 'subscript') {
++          return isSub(el);
++        } else if (format === 'superscript') {
++          return isSup(el);
++        } else {
++          return false;
++        }
++      };
++
++      const wrappers = PredicateFilter.descendants<Element>(TinyDom.body(editor), isMatch);
++
++      if (selection) {
++        TinySelections.setSelection(editor, selection.startPath, selection.soffset, selection.finishPath, selection.foffset);
++      }
++
++      NormalizeTagOrder.normalizeFontSizeElementsAfterApply(editor, format, wrappers);
++
++      TinyAssertions.assertContent(editor, expectedHtml);
++      TinyAssertions.assertSelection(editor, expectedSelection.startPath, expectedSelection.soffset, expectedSelection.finishPath, expectedSelection.foffset);
++    };
++
++    context('Applying fontsize', () => {
++      it('TINY-12004: Switch order of strikethrough and font size with text node content', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><span style="font-size: 40px;">Hello</span></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><span style="font-size: 40px;"><s>Hello</s></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Switch order of strikethrough and font size when strikethrough is mixed with other styles', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><span style="text-decoration: line-through; color: red"><span style="font-size: 40px;">Hello</span></span></p>',
++        selection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><span style="color: red;"><span style="font-size: 40px;"><span style="text-decoration: line-through;">Hello</span></span></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Switch order of strikethrough and font size with mixed content', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><span style="font-size: 40px;">Hello <b>world</b></span></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><span style="font-size: 40px;"><s>Hello <b>world</b></s></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Switch order of strikethrough and font size when font size is wrapped in b', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><b><span style="font-size: 40px;">Hello</span></b></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><b><span style="font-size: 40px;"><s>Hello</s></span></b></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Switch order of strikethrough and font size when font size is wrapped in b and i', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><b><i><span style="font-size: 40px;">Hello</span></i></b></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><b><i><span style="font-size: 40px;"><s>Hello</s></span></i></b></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Switch order of strikethrough and font size with text node content when content is before and after font size', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><b><i>foo</i></b><span style="font-size: 40px;">bar</span><i><b>baz</b></i></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 2, 0, 0 ], foffset: 'baz'.length },
++        expectedHtml: '<p><s><b><i>foo</i></b></s><span style="font-size: 40px;"><s>bar</s></span><s><i><b>baz</b></i></s></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 2, 0, 0, 0 ], foffset: 'baz'.length }
++      }));
++
++      it('TINY-12004: Switch order of strikethrough and font size on text that is also bold and italic', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><b><i>foo<span style="font-size: 40px;">bar</span>baz</b></i></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 2 ], foffset: 'baz'.length },
++        expectedHtml: '<p><s><b><i>foo</i></b></s><b><i><span style="font-size: 40px;"><s>bar</s></span></i></b><s><b><i>baz</i></b></s></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 2, 0, 0, 0 ], foffset: 'baz'.length }
++      }));
++
++      it('TINY-12004: Switch order of strikethrough and font size when there is multiple nested font sizes', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><span style="font-size: 40px;"><span style="font-size: 32px;">bar</span></span></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'bar'.length },
++        expectedHtml: '<p><span style="font-size: 40px;"><span style="font-size: 32px;"><s>bar</s></span></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'bar'.length }
++      }));
++
++      it('TINY-12004: Should reduce nested strikethroughs', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><s><span style="font-size: 40px;">Hello</span></s></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><span style="font-size: 40px;"><s>Hello</s></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Should not wrap existing strikethroughs with strikethrough by unwrapping inner ones', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><span style="font-size: 40px;"><s>Hello</s></span></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><span style="font-size: 40px;"><s>Hello</s></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Should not wrap existing strikethroughs with strikethrough by removing styles from inner ones', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><span style="text-decoration: line-through"><span style="font-size: 40px;"><s>Hello</s> <span style="text-decoration: line-through; color: red;">world</span></span></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 2, 0 ], foffset: 'world'.length },
++        expectedHtml: '<p><span style="font-size: 40px;"><span style="text-decoration: line-through;">Hello <span style="color: red;">world</span></span></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 2, 0 ], foffset: 'world'.length }
++      }));
++
++      it('TINY-12004: Should remove line-through from nested element but retain the color', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><span style="text-decoration: line-through; color: red;"><span style="font-size: 40px;">Hello</span></span></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><span style="color: red;"><span style="font-size: 40px;"><s>Hello</s></span></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Should remove line-through from parent element but retain the color', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><span style="text-decoration: line-through; color: red;"><s><span style="font-size: 40px;">Hello</span></s></span></p>',
++        selection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length },
++        expectedHtml: '<p><span style="color: red;"><span style="font-size: 40px;"><span style="text-decoration: line-through;">Hello</span></span></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 0, 0, 0 ], foffset: 'Hello'.length }
++      }));
++
++      it('TINY-12004: Switch order of multiple font size elements', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'fontsize',
++        html: '<p><s><span style="font-size: 40px;">Hello</span> <span style="font-size: 32px;">world</span></s></p>',
++        selection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 2, 0 ], foffset: 'world'.length },
++        expectedHtml: '<p><span style="font-size: 40px;"><s>Hello</s></span><s> </s><span style="font-size: 32px;"><s>world</s></span></p>',
++        expectedSelection: { startPath: [ 0, 0, 0, 0 ], soffset: 0, finishPath: [ 0, 2, 0, 0 ], foffset: 'world'.length }
++      }));
++    });
++
++    context('Applying strikethrough', () => {
++      it('TINY-12004: Switch order of strikethrough and font size when applying strikethrough on text that has font size elements', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'strikethrough',
++        html: '<p><s>one<span style="font-size: 40px;">two</span>three</s></p>',
++        selection: { startPath: [ 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 2 ], foffset: 'three'.length },
++        expectedHtml: '<p><s>one</s><span style="font-size: 40px;"><s>two</s></span><s>three</s></p>',
++        expectedSelection: { startPath: [ 0, 0, 0 ], soffset: 0, finishPath: [ 0, 2, 0 ], foffset: 'three'.length }
++      }));
++    });
++
++    context('Applying subscript', () => {
++      it('TINY-12004: Switch order of subscript and font size when applying subscript on text that has font size elements', () => testNormalizeFontSizeElementsAfterApply({
++        format: 'subscript',
++        html: '<p><s>one<sub>two</sub>three</s></p>',
++        selection: { startPath: [ 0, 0, 0 ], soffset: 0, finishPath: [ 0, 0, 2 ], foffset: 'three'.length },
++        expectedHtml: '<p><s>one</s><sub><s>two</s></sub><s>three</s></p>',
++        expectedSelection: { startPath: [ 0, 0, 0 ], soffset: 0, finishPath: [ 0, 2, 0 ], foffset: 'three'.length }
++      }));
++    });
++  });
++});
+
